@@ -16,7 +16,7 @@ export default defineConfig({
     channel: process.env.CI ? 'chrome' : undefined,
     actionTimeout: 10_000,
     // A test is not a visit: the counter must never hear from it.
-    launchOptions: { args: ['--host-resolver-rules=MAP patrol.risanb.com ~NOTFOUND'] },
+    launchOptions: { args: ['--no-proxy-server', '--host-resolver-rules=MAP patrol.risanb.com ~NOTFOUND'] },
   },
   // Without --ignore-lock, Astro moves the server to the background when an AI agent runs the tests.
   // It waits for the text, because a closed port never answers in WSL with a mirrored network. The text has the port:

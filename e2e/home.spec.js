@@ -148,11 +148,21 @@ test('a film that did not load is tried again, and does not stop the others', as
   expect(errors).toEqual([]);
 });
 
-test('visits are counted for the home page, and the tests cannot reach the counter', async ({ page }) => {
-  const failed = page.waitForEvent('requestfailed', (request) =>
-    request.url().startsWith('https://patrol.risanb.com/'),
-  );
-  await page.goto('/');
-  expect((await failed).failure().errorText).toBe('net::ERR_NAME_NOT_RESOLVED');
-  await expect(page.locator('script[data-site="datatins.com"]')).toHaveCount(1);
+test('visits are counted, and the tests cannot reach the counter', async ({ page }) => {
+  for (const [path, auto, missing] of [
+    ['/', null, null],
+    ['/id/', null, null],
+    ['/no-such-page', 'false', ''],
+    ['/id/no-such-page', 'false', ''],
+  ]) {
+    const failed = page.waitForEvent(
+      'requestfailed',
+      (request) => request.url() === 'https://patrol.risanb.com/script.js',
+    );
+    await page.goto(path);
+    expect((await failed).failure().errorText).toBe('net::ERR_NAME_NOT_RESOLVED');
+    const { site, ...rest } = await page.locator('script[data-site]').evaluate((script) => ({ ...script.dataset }));
+    expect(site).toBe('datatins.com');
+    expect([rest.auto ?? null, rest.missing ?? null]).toEqual([auto, missing]);
+  }
 });
