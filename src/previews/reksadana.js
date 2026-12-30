@@ -1,12 +1,13 @@
 import rows from '../data/funds.json';
 import { COLORS, ease, mix, text } from '../lib/draw.js';
 
+// The words are darker than the dots, to be easy to read.
 const TYPES = [
-  { color: '#2d7a80', en: 'Money', id: 'Pasar uang' },
-  { color: '#2e3a8c', en: 'Bonds', id: 'Obligasi' },
-  { color: '#7b4a87', en: 'Mixed', id: 'Campuran' },
-  { color: '#c0662a', en: 'Stocks', id: 'Saham' },
-  { color: '#8c867b', en: 'Protected', id: 'Terproteksi' },
+  { color: '#2d7a80', words: '#1f5f64', en: 'Money', id: 'Pasar uang' },
+  { color: '#2e3a8c', words: '#2e3a8c', en: 'Bonds', id: 'Obligasi' },
+  { color: '#7b4a87', words: '#7b4a87', en: 'Mixed', id: 'Campuran' },
+  { color: '#c0662a', words: '#8e4218', en: 'Stocks', id: 'Saham' },
+  { color: '#8c867b', words: '#5c574e', en: 'Protected', id: 'Terproteksi' },
 ];
 const FIRST = 1996;
 const LAST = rows.at(-1)[0];
@@ -32,13 +33,17 @@ export const still = 8;
 
 export function draw({ ctx, w, h, time, locale }) {
   const there = ease((time - 3.5) / 1.6) - ease((time - 10) / 1.6);
-  const base = h - 30;
+  const typeWidth = (w - 32) / TYPES.length;
+  // Names that do not fit next to each other take turns on two lines.
+  ctx.font = '600 11px "Schibsted Grotesk Variable", sans-serif';
+  const widths = TYPES.map((type) => ctx.measureText(type[locale]).width);
+  const lines = Math.max(...widths) > typeWidth - 5 ? 2 : 1;
+  const base = h - 18 - lines * 12;
   const room = base - 44;
   const years = LAST - FIRST + 1;
   const yearWidth = (w - 32) / years;
   const perYearRow = 4;
   const yearStep = room / Math.ceil(MOST_IN_YEAR / perYearRow);
-  const typeWidth = (w - 32) / TYPES.length;
   const perTypeRow = 26;
   const typeStep = room / Math.ceil(MOST_IN_TYPE / perTypeRow);
 
@@ -62,17 +67,13 @@ export function draw({ ctx, w, h, time, locale }) {
     locale === 'id' ? ['Reksa dana per tahun', 'Reksa dana per jenis'] : ['Funds by year', 'Funds by type'];
   text(ctx, titles[there < 0.5 ? 0 : 1], 16, 32, { size: 20, weight: 700, color: COLORS.ink });
   ctx.globalAlpha = 1 - ease(there * 2);
-  text(ctx, String(FIRST), 16, h - 12, { size: 11, mono: true, color: '#6a655c' });
-  text(ctx, String(LAST), w - 16, h - 12, { size: 11, mono: true, color: '#6a655c', align: 'right' });
+  text(ctx, String(FIRST), 16, h - 12, { size: 11, mono: true, color: '#5c574e' });
+  text(ctx, String(LAST), w - 16, h - 12, { size: 11, mono: true, color: '#5c574e', align: 'right' });
   ctx.globalAlpha = ease(there * 2 - 1);
 
-  // One size for all names, small enough for the longest one.
-  ctx.font = '600 11px "Schibsted Grotesk Variable", sans-serif';
-  const widest = Math.max(...TYPES.map((type) => ctx.measureText(type[locale]).width));
-  const size = 11 * Math.min(1, (typeWidth - 5) / widest);
-
   TYPES.forEach((type, index) => {
-    text(ctx, type[locale], 16 + index * typeWidth, h - 12, { size, color: type.color, weight: 600 });
+    const x = Math.min(16 + index * typeWidth, w - 8 - widths[index]);
+    text(ctx, type[locale], x, h - 12 - (index % lines) * 12, { size: 11, color: type.words, weight: 600 });
   });
 
   ctx.globalAlpha = 1;

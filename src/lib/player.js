@@ -63,6 +63,7 @@ export function play(canvases, button, locale) {
       paint(player);
     } catch (error) {
       players.delete(player.canvas);
+      update();
       reportError(error);
     }
   };
@@ -90,7 +91,7 @@ export function play(canvases, button, locale) {
   };
 
   const update = () => {
-    const wanted = moving && visible.size > 0;
+    const wanted = moving && [...visible].some((canvas) => players.has(canvas));
 
     if (wanted && frame === 0) {
       last = performance.now();
@@ -140,6 +141,7 @@ export function play(canvases, button, locale) {
             player.time = moving && visible.has(target) ? 0 : undefined;
             players.set(target, player);
             tryToPaint(player);
+            update();
           }, reportError);
         }
       }

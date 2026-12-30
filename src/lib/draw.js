@@ -8,6 +8,9 @@ export const ease = (share) => {
   return s * s * (3 - 2 * s);
 };
 
+// The height of the two lines of words at the bottom of a map. No part of a map lies behind them.
+export const WORDS = 56;
+
 export const COLORS = {
   indigo: '#2e3a8c',
   night: '#1a2152',

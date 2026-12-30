@@ -1,6 +1,6 @@
 import quakes from '../data/earthquakes.json';
 import provinces from '../data/provinces.json';
-import { COLORS, clamp, indonesia, outline, TAU, text } from '../lib/draw.js';
+import { COLORS, clamp, indonesia, outline, TAU, text, WORDS } from '../lib/draw.js';
 
 const FIRST = 1973;
 const LAST = Math.floor(quakes.at(-1)[0]);
@@ -19,7 +19,7 @@ export const still = 17;
 
 export function draw({ ctx, w, h, time, locale }) {
   const year = FIRST + clamp(time / 16) * (LAST + 1 - FIRST);
-  const place = indonesia({ x: 8, y: 8, w: w - 16, h: h - 16 }, BOUNDS);
+  const place = indonesia({ x: 8, y: 8, w: w - 16, h: h - 8 - WORDS }, BOUNDS);
   let shown = 0;
 
   outline(ctx, outlines, place);

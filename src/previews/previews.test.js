@@ -24,7 +24,9 @@ function canvas() {
   const words = [];
   const dots = [];
   const fills = [];
-  const target = { words, dots, fills, measureText: (text) => ({ width: text.length * 6 }) };
+  const corners = [];
+  let arc;
+  const target = { words, dots, fills, corners, measureText: (text) => ({ width: text.length * 6 }) };
 
   return new Proxy(target, {
     get(object, key) {
@@ -40,7 +42,14 @@ function canvas() {
         if (key === 'fillText') {
           words.push(values[0]);
         } else if (key === 'arc') {
-          dots.push(values);
+          arc = values;
+        } else if (key === 'beginPath') {
+          arc = undefined;
+        } else if (key === 'fill' && arc) {
+          // A ring that spreads is only a line. A dot that stays is filled.
+          dots.push(arc);
+        } else if (key === 'moveTo' || key === 'lineTo') {
+          corners.push(values);
         } else if (key === 'fillRect') {
           fills.push([object.fillStyle, ...values]);
         }
@@ -82,51 +91,82 @@ for (const name of names) {
   });
 }
 
-const drawStill = async (name, w) => {
+const drawStill = async (name, w, h = 212) => {
   const { draw, still } = await import(`./${name}.js`);
   const ctx = canvas();
-  draw({ ctx, w, h: 212, time: still, locale: 'en', pictures: [] });
+  draw({ ctx, w, h, time: still, locale: 'en', pictures: [] });
 
   // Not the canvas itself: it answers to every name, also to `then`, so `await` would wait for it forever.
-  return { dots: ctx.dots, fills: ctx.fills };
+  return { dots: ctx.dots, fills: ctx.fills, corners: ctx.corners };
 };
 
-test('the wage chart shows the six highest wages of each year, also of new provinces', async () => {
-  const { draw, ranking } = await import('./biayahidup.js');
+test('the wage chart shows only names and wages of the year on the picture, at every moment', async () => {
+  const { draw, seconds } = await import('./biayahidup.js');
   const { default: wages } = await import('../data/wages.json');
+  const years = new Set();
 
-  for (let year = 2016; year <= 2026; year += 1) {
-    const highest = wages
+  for (let time = 0; time < seconds; time += 0.05) {
+    const ctx = canvas();
+    draw({ ctx, w: 320, h: 212, time, locale: 'en', pictures: [] });
+    const year = Number(ctx.words.at(-2).slice(0, 4));
+    const rows = wages
       .filter(({ history }) => history[year])
       .sort((a, b) => b.history[year] - a.history[year])
       .slice(0, 6)
-      .map(({ name }) => name);
-    const ctx = canvas();
-    draw({ ctx, w: 320, h: 212, time: (year - 2016) * 1.1, locale: 'en', pictures: [] });
+      .flatMap(({ name, history }) => [name, (history[year] / 1e6).toFixed(1)]);
 
-    assert.deepEqual(
-      ranking(year)
-        .slice(0, 6)
-        .map(({ name }) => name),
-      highest,
-    );
-    assert.deepEqual(ctx.words.filter((words) => highest.includes(words)).sort(), highest.sort(), String(year));
+    years.add(year);
+    assert.deepEqual(ctx.words.slice(0, -2), rows, `${time}: ${year}`);
+    assert.equal(new Set(ctx.fills.map(([, , y]) => y)).size, 6);
   }
+
+  assert.deepEqual([...years], [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
 });
 
 test('at the end every stock is a full square in the colour of its sector', async () => {
   const { default: stocks } = await import('../data/stocks.json');
   const { fills } = await drawStill('saham', 320);
+  const colors = new Map(stocks.map(([, sector], index) => [sector, fills[index][0]]));
+  const columns = new Set(fills.map(([, x]) => x.toFixed(3))).size;
 
   assert.equal(fills.length, stocks.length);
-  assert.equal(new Set(fills.map(([, , , side]) => side.toFixed(3))).size, 1);
-  assert.ok(fills.every(([color]) => color !== '#f3f1ec'));
+  assert.equal(new Set(colors.values()).size, colors.size);
+  assert.ok(!new Set(colors.values()).has('#f3f1ec'));
+
+  stocks.forEach(([, sector], index) => {
+    const [color, , , width, height] = fills[index];
+    assert.equal(color, colors.get(sector));
+    assert.ok(Math.abs(width - (288 / columns - 1.5)) < 0.001 && height === width, `${index}: ${width} x ${height}`);
+  });
 });
 
-test('every earthquake that is counted is on the picture', async () => {
-  for (const w of [255, 296, 656]) {
-    for (const [x, y] of (await drawStill('bencana', w)).dots) {
-      assert.ok(x >= 0 && x <= w && y >= 0 && y <= 212, `${w}: ${x}, ${y}`);
+for (const [w, h] of [
+  [255, 212],
+  [296, 190],
+  [460, 190],
+  [526, 212],
+  [656, 212],
+]) {
+  test(`the maps keep clear of their words at ${w}px, and every earthquake is in its place`, async () => {
+    const { default: quakes } = await import('../data/earthquakes.json');
+    const { dots, corners } = await drawStill('bencana', w, h);
+    const land = await drawStill('wilayah', w, h);
+    const fromWest = quakes.map((quake, index) => index).sort((a, b) => quakes[a][1] - quakes[b][1]);
+    const [west, east] = [fromWest[0], fromWest.at(-1)];
+    const scale = (dots[east][0] - dots[west][0]) / (quakes[east][1] - quakes[west][1]);
+
+    assert.equal(dots.length, quakes.length);
+
+    quakes.forEach(([, lng, lat], index) => {
+      const [x, y] = dots[index];
+      assert.ok(Math.abs(x - dots[west][0] - (lng - quakes[west][1]) * scale) < 0.01, `x of ${index}`);
+      assert.ok(Math.abs(y - dots[west][1] + (lat - quakes[west][2]) * scale) < 0.01, `y of ${index}`);
+      assert.ok(x >= 0 && x <= w && y >= 0, `${x}, ${y}`);
+    });
+
+    // The first line of words stands on h - 34 and is about 15 pixels high.
+    for (const [, y] of [...dots, ...corners, ...land.corners]) {
+      assert.ok(y <= h - 50, `${y} of ${h}`);
     }
-  }
-});
+  });
+}

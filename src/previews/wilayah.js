@@ -1,5 +1,5 @@
 import provinces from '../data/provinces.json';
-import { COLORS, clamp, ease, indonesia, outline, text, turn } from '../lib/draw.js';
+import { COLORS, clamp, ease, indonesia, outline, text, turn, WORDS } from '../lib/draw.js';
 
 const SHADES = [
   [40, '#c3c7e6'],
@@ -17,7 +17,7 @@ export const still = 11.2;
 
 export function draw({ ctx, w, h, time, locale }) {
   const { index, alpha } = turn(time, provinces.length, EACH);
-  const place = indonesia({ x: 16, y: 14, w: w - 32, h: h - 28 });
+  const place = indonesia({ x: 16, y: 14, w: w - 32, h: h - 14 - WORDS });
 
   provinces.forEach(({ density, outlines }) => {
     outline(ctx, outlines, place);
