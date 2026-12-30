@@ -37,7 +37,9 @@ for (const [path, language, width] of [
       await expect(link.locator('img')).toHaveAttribute('src', `/covers/${cover}.webp`);
       await expect.poll(() => link.locator('img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
       await expect.poll(() => timeOf(link.locator('video'))).toBeGreaterThan(0);
-      expect(await link.locator('video').evaluate((film) => film.src)).toMatch(new RegExp(`/covers/${cover}\\.mp4$`));
+      await expect(link.locator('video')).toHaveAttribute('data-src', `/covers/${cover}.mp4`);
+      // Safari cannot play these files straight from the server.
+      expect(await link.locator('video').evaluate((film) => film.src)).toMatch(/^blob:/);
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -122,4 +124,26 @@ test('the films stop in a hidden tab and behind the header', async ({ page }) =>
   await film.evaluate((element) => scrollBy(0, element.getBoundingClientRect().bottom - 47));
   expect(await film.evaluate((element) => 47 / element.clientHeight)).toBeGreaterThan(0.25);
   await expect.poll(() => isPaused(film)).toBe(true);
+});
+
+test('a film that did not load is tried again, and does not stop the others', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  let requests = 0;
+  await page.route('**/covers/bencana.mp4', (route) => {
+    requests += 1;
+
+    return requests === 1 ? route.fulfill({ status: 503 }) : route.continue();
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const [first, second] = [page.locator('video').first(), page.locator('video').nth(1)];
+  await expect.poll(() => timeOf(second)).toBeGreaterThan(0);
+  // The other films that load do not start a new try.
+  expect(requests).toBe(1);
+  await page.getByRole('button', { name: 'Pause the films' }).click();
+  await page.getByRole('button', { name: 'Play the films' }).click();
+  await expect.poll(() => timeOf(first)).toBeGreaterThan(0);
+  expect(requests).toBe(2);
+  expect(errors).toEqual([]);
 });
