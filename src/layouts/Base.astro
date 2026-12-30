@@ -1,0 +1,148 @@
+---
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/fragment-mono/400.css';
+import '../styles/global.css';
+import mainFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+import { LANGUAGE_NAMES, LOCALES, pathOf, WORDS } from '../lib/i18n.js';
+import { icon } from '../lib/icons.js';
+
+const { locale, missing = false } = Astro.props;
+const words = WORDS[locale];
+const pageTitle = missing ? `${words.missing} · datatins` : `datatins · ${words.title}`;
+const absoluteUrl = (target) => new URL(pathOf(target), Astro.site).href;
+const themes = [
+  ['system', 'monitor'],
+  ['light', 'sun'],
+  ['dark', 'moon'],
+];
+const structuredData = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'datatins', url: absoluteUrl('en') };
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={words.description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // Set before the CSS paints, so a reader who picked a theme never sees the other one flash.
+      try {
+        const theme = localStorage.getItem('theme');
+
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {}
+    </script>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={mainFont} as="font" type="font/woff2" crossorigin />
+    <title>{pageTitle}</title>
+    {
+      missing ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <Fragment>
+          <link rel="canonical" href={absoluteUrl(locale)} />
+          {LOCALES.map((target) => <link rel="alternate" hreflang={target} href={absoluteUrl(target)} />)}
+          <link rel="alternate" hreflang="x-default" href={absoluteUrl('en')} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content="datatins" />
+          <meta property="og:title" content={pageTitle} />
+          <meta property="og:description" content={words.description} />
+          <meta property="og:url" content={absoluteUrl(locale)} />
+          <meta property="og:locale" content={locale === 'id' ? 'id_ID' : 'en_US'} />
+          <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+        </Fragment>
+      )
+    }
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{words.skip}</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="wordmark" href={pathOf(locale)}>
+          <svg class="logo-mark" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="var(--soga)" d="M3 7a5 5 0 0 1 5-5h13a5 5 0 0 1-5 5z"></path>
+            <path fill="var(--accent)" d="M3 9h18v5H3zM3 16h18v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"></path>
+          </svg>
+          datatins
+        </a>
+        <div class="header-actions">
+          <slot name="actions" />
+          <a class="icon-btn" href="https://github.com/risan/datatins" aria-label={words.code} title={words.code} set:html={icon('github', { size: 16 })} />
+          <button class="icon-btn theme-toggle" type="button" data-labels={JSON.stringify(words.theme)}>
+            {themes.map(([mode, name]) => <span class={`theme-icon theme-icon-${mode}`} set:html={icon(name, { size: 16 })} />)}
+          </button>
+          <nav class="seg" aria-label={words.language}>
+            {
+              LOCALES.map((target) => (
+                <a
+                  href={target === locale ? undefined : pathOf(target)}
+                  lang={target}
+                  hreflang={target}
+                  title={LANGUAGE_NAMES[target]}
+                  aria-current={target === locale ? 'true' : undefined}
+                >
+                  {target.toUpperCase()}
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>{words.footer}</p>
+        <p>{words.credits}</p>
+      </div>
+    </footer>
+    <script>
+      // Cycles System, Light, Dark. "System" is no stored value and no data-theme, so the CSS media query decides.
+      const MODES = ['system', 'light', 'dark'];
+      const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle')!;
+      const labels = JSON.parse(toggle.dataset.labels!);
+      const root = document.documentElement;
+      const current = () => root.dataset.theme ?? 'system';
+
+      function showMode() {
+        toggle.title = labels[current()];
+        toggle.setAttribute('aria-label', toggle.title);
+      }
+
+      toggle.addEventListener('click', () => {
+        const next = MODES[(MODES.indexOf(current()) + 1) % MODES.length];
+
+        if (next === 'system') {
+          delete root.dataset.theme;
+        } else {
+          root.dataset.theme = next;
+        }
+
+        try {
+          if (next === 'system') {
+            localStorage.removeItem('theme');
+          } else {
+            localStorage.setItem('theme', next);
+          }
+        } catch {}
+
+        showMode();
+      });
+
+      showMode();
+    </script>
+  </body>
+</html>
