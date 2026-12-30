@@ -65,7 +65,7 @@ export function draw({ ctx, w, h, time, locale, pictures }) {
     ctx.drawImage(flag, 11, h - 100, 50, 50);
   }
 
-  text(ctx, stop[locale], 16, h - 34, { size: 20, weight: 700 });
+  text(ctx, stop[locale], 16, h - 34, { size: 20, weight: 700, max: w - 2 * radius - 34 });
   text(ctx, stop.capital, 16, h - 15, { size: 12, color: '#cfe3e2' });
   ctx.globalAlpha = 1;
 }

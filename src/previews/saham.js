@@ -18,12 +18,13 @@ const SECTORS = [
 const FIRST = 1980;
 const LAST = rows.at(-1)[0];
 
+// The half year at the end lets the last squares finish.
 // One square for each stock, in the year it came to the exchange. The colour is its sector.
 export const seconds = 13;
 export const still = 11;
 
 export function draw({ ctx, w, h, time, locale }) {
-  const year = FIRST + clamp(time / 10) * (LAST + 1 - FIRST);
+  const year = FIRST + clamp(time / 10) * (LAST + 1.5 - FIRST);
   const box = { x: 16, y: 46, w: w - 32, h: h - 62 };
   const step = Math.sqrt((box.w * box.h) / rows.length);
   const columns = Math.ceil(box.w / step);

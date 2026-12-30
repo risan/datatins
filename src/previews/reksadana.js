@@ -66,8 +66,13 @@ export function draw({ ctx, w, h, time, locale }) {
   text(ctx, String(LAST), w - 16, h - 12, { size: 11, mono: true, color: '#6a655c', align: 'right' });
   ctx.globalAlpha = ease(there * 2 - 1);
 
+  // One size for all names, small enough for the longest one.
+  ctx.font = '600 11px "Schibsted Grotesk Variable", sans-serif';
+  const widest = Math.max(...TYPES.map((type) => ctx.measureText(type[locale]).width));
+  const size = 11 * Math.min(1, (typeWidth - 5) / widest);
+
   TYPES.forEach((type, index) => {
-    text(ctx, type[locale], 16 + index * typeWidth, h - 12, { size: 11, color: type.color, weight: 600 });
+    text(ctx, type[locale], 16 + index * typeWidth, h - 12, { size, color: type.color, weight: 600 });
   });
 
   ctx.globalAlpha = 1;

@@ -33,25 +33,36 @@ export function turn(time, count, seconds) {
   };
 }
 
+/** Writes words. With `max`, words that are wider get a smaller size. Returns the width. */
 export function text(
   ctx,
   words,
   x,
   y,
-  { size = 12, weight = 500, color = COLORS.cream, align = 'left', mono = false } = {},
+  { size = 12, weight = 500, color = COLORS.cream, align = 'left', mono = false, max } = {},
 ) {
-  ctx.font = mono
-    ? `400 ${size}px "Fragment Mono", monospace`
-    : `${weight} ${size}px "Schibsted Grotesk Variable", sans-serif`;
+  const font = (pixels) =>
+    mono
+      ? `400 ${pixels}px "Fragment Mono", monospace`
+      : `${weight} ${pixels}px "Schibsted Grotesk Variable", sans-serif`;
+  ctx.font = font(size);
+  const { width } = ctx.measureText(words);
+  const shrink = max ? Math.min(1, max / width) : 1;
+
+  if (shrink < 1) {
+    ctx.font = font(size * shrink);
+  }
+
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(words, x, y);
+
+  return width * shrink;
 }
 
 /** Places a map of Indonesia in the top right corner of a box, and returns a function from [longitude, latitude] to [x, y]. */
-export function indonesia({ x, y, w, h }) {
-  const [west, east, south, north] = [95, 141.1, -11.1, 6.1];
+export function indonesia({ x, y, w, h }, [west, east, south, north] = [95, 141.1, -11.1, 6.1]) {
   const scale = Math.min(w / (east - west), h / (north - south));
   const left = x + w - (east - west) * scale;
   const top = y;

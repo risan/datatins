@@ -8,8 +8,7 @@ export const seconds = verse.translations.length * EACH;
 export const still = 1.5;
 
 function lines(ctx, words, width) {
-  // Japanese has no spaces between the words.
-  const parts = words.includes(' ') ? words.split(/(?<= )/) : [...words];
+  const parts = words.match(/\S+\s*/g);
   const result = [''];
 
   for (const part of parts) {

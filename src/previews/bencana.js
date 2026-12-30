@@ -4,6 +4,13 @@ import { COLORS, clamp, indonesia, outline, TAU, text } from '../lib/draw.js';
 
 const FIRST = 1973;
 const LAST = Math.floor(quakes.at(-1)[0]);
+// The sea around Indonesia has earthquakes too, so this map is a little wider than the land.
+const BOUNDS = [
+  Math.min(...quakes.map(([, lng]) => lng)),
+  Math.max(...quakes.map(([, lng]) => lng)),
+  Math.min(...quakes.map(([, , lat]) => lat)),
+  Math.max(...quakes.map(([, , lat]) => lat)),
+];
 const outlines = provinces.flatMap((province) => province.outlines);
 
 // Every strong earthquake since 1973, as a ring that spreads and a dot that stays.
@@ -12,7 +19,7 @@ export const still = 17;
 
 export function draw({ ctx, w, h, time, locale }) {
   const year = FIRST + clamp(time / 16) * (LAST + 1 - FIRST);
-  const place = indonesia({ x: 16, y: 14, w: w - 32, h: h - 28 });
+  const place = indonesia({ x: 8, y: 8, w: w - 16, h: h - 16 }, BOUNDS);
   let shown = 0;
 
   outline(ctx, outlines, place);

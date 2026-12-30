@@ -13,22 +13,21 @@ const loadPicture = (src) =>
 
 async function start(canvas, locale) {
   const { name } = canvas.dataset;
-  const [preview] = await Promise.all([
-    PICTURES[`../previews/${name}.js`](),
-    ...FONTS.map((font) => document.fonts.load(font)),
-    name === 'quran' && document.fonts.load('400 40px "Amiri"', 'بسم'),
+  const preview = await PICTURES[`../previews/${name}.js`]();
+  // A picture without its font or image is still better than no picture.
+  const [pictures] = await Promise.all([
+    Promise.all((preview.images ?? []).map(loadPicture)),
+    Promise.allSettled([
+      ...FONTS.map((font) => document.fonts.load(font)),
+      name === 'quran' && document.fonts.load('400 40px "Amiri"', 'بسم'),
+    ]),
   ]);
 
-  return {
-    canvas,
-    locale,
-    preview,
-    time: preview.still,
-    pictures: await Promise.all((preview.images ?? []).map(loadPicture)),
-  };
+  // The time starts when the picture first moves. Until then it shows its still moment.
+  return { canvas, locale, preview, pictures, time: undefined };
 }
 
-function paint({ canvas, locale, preview, time, pictures }) {
+function paint({ canvas, locale, preview, pictures, time = preview.still }) {
   const { clientWidth: w, clientHeight: h } = canvas;
   const scale = Math.min(devicePixelRatio, 2);
   const [width, height] = [Math.round(w * scale), Math.round(h * scale)];
@@ -58,11 +57,21 @@ export function play(canvases, button, locale) {
     // Without storage, a pause is only for this page.
   }
 
+  // A picture that fails must not stop the other ones.
+  const tryToPaint = (player) => {
+    try {
+      paint(player);
+    } catch (error) {
+      players.delete(player.canvas);
+      reportError(error);
+    }
+  };
+
   const tick = (now) => {
+    frame = requestAnimationFrame(tick);
+
     // 30 pictures a second are enough for these slow movements, and save battery.
     if (now - last < 30) {
-      frame = requestAnimationFrame(tick);
-
       return;
     }
 
@@ -74,30 +83,34 @@ export function play(canvases, button, locale) {
       const player = players.get(canvas);
 
       if (player) {
-        player.time = (player.time + step) % player.preview.seconds;
-        paint(player);
+        player.time = player.time === undefined ? 0 : (player.time + step) % player.preview.seconds;
+        tryToPaint(player);
       }
     }
-
-    frame = moving && visible.size > 0 ? requestAnimationFrame(tick) : 0;
   };
 
-  const wake = () => {
-    if (moving && frame === 0) {
+  const update = () => {
+    const wanted = moving && visible.size > 0;
+
+    if (wanted && frame === 0) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
+    } else if (!wanted && frame !== 0) {
+      cancelAnimationFrame(frame);
+      frame = 0;
     }
   };
 
-  const show = () => {
+  const setMoving = (value) => {
+    moving = value;
     button.setAttribute('aria-pressed', String(!moving));
     button.title = moving ? button.dataset.pause : button.dataset.play;
     button.setAttribute('aria-label', button.title);
-    wake();
+    update();
   };
 
   button.addEventListener('click', () => {
-    moving = !moving;
+    setMoving(!moving);
 
     try {
       if (moving) {
@@ -108,8 +121,13 @@ export function play(canvases, button, locale) {
     } catch {
       // Same as above.
     }
+  });
 
-    show();
+  // Only a click on the button can start the pictures again.
+  calm.addEventListener('change', () => {
+    if (calm.matches) {
+      setMoving(false);
+    }
   });
 
   const near = new IntersectionObserver(
@@ -118,10 +136,10 @@ export function play(canvases, button, locale) {
         if (isIntersecting) {
           near.unobserve(target);
           start(target, locale).then((player) => {
-            // The first picture is the still one. It only starts from zero when it may move.
-            player.time = moving ? 0 : player.time;
+            // Without this, a picture on the screen shows its still moment for a blink before it starts.
+            player.time = moving && visible.has(target) ? 0 : undefined;
             players.set(target, player);
-            paint(player);
+            tryToPaint(player);
           }, reportError);
         }
       }
@@ -133,12 +151,12 @@ export function play(canvases, button, locale) {
       visible[isIntersecting ? 'add' : 'delete'](target);
     }
 
-    wake();
+    update();
   });
   const resized = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       if (players.has(target)) {
-        paint(players.get(target));
+        tryToPaint(players.get(target));
       }
     }
   });
@@ -149,5 +167,5 @@ export function play(canvases, button, locale) {
     resized.observe(canvas);
   }
 
-  show();
+  setMoving(moving);
 }

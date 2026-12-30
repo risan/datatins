@@ -190,7 +190,7 @@ async function provinces() {
   );
   const joined = list
     .map(({ code, name, capital, population, area_km2: area, lng }) => ({
-      name,
+      name: name.replace('Daerah Khusus Ibukota', 'DKI').replace('Daerah Istimewa', 'DI'),
       capital,
       lng,
       density: Math.round(population / area),

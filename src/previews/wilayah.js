@@ -36,6 +36,6 @@ export function draw({ ctx, w, h, time, locale }) {
   ctx.globalAlpha = 1;
 
   const people = locale === 'id' ? 'jiwa/km²' : 'people/km²';
-  text(ctx, name, 16, h - 34, { size: 20, weight: 700, color: COLORS.ink });
+  text(ctx, name, 16, h - 34, { size: 20, weight: 700, color: COLORS.ink, max: w - 32 });
   text(ctx, `${capital} · ${density.toLocaleString(locale)} ${people}`, 16, h - 15, { size: 12, color: '#6a655c' });
 }

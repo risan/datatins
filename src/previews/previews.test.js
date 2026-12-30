@@ -22,7 +22,9 @@ const names = readdirSync(new URL('.', import.meta.url))
 /** A canvas that throws when a picture gives it a number that is not one. */
 function canvas() {
   const words = [];
-  const target = { words, measureText: (text) => ({ width: text.length * 6 }) };
+  const dots = [];
+  const fills = [];
+  const target = { words, dots, fills, measureText: (text) => ({ width: text.length * 6 }) };
 
   return new Proxy(target, {
     get(object, key) {
@@ -37,6 +39,10 @@ function canvas() {
 
         if (key === 'fillText') {
           words.push(values[0]);
+        } else if (key === 'arc') {
+          dots.push(values);
+        } else if (key === 'fillRect') {
+          fills.push([object.fillStyle, ...values]);
         }
       };
     },
@@ -59,7 +65,8 @@ for (const name of names) {
 
     for (const locale of ['en', 'id']) {
       for (const [w, h] of [
-        [320, 212],
+        [255, 212],
+        [296, 190],
         [656, 212],
       ]) {
         for (let time = 0; time < seconds; time += 0.37) {
@@ -74,3 +81,52 @@ for (const name of names) {
     }
   });
 }
+
+const drawStill = async (name, w) => {
+  const { draw, still } = await import(`./${name}.js`);
+  const ctx = canvas();
+  draw({ ctx, w, h: 212, time: still, locale: 'en', pictures: [] });
+
+  // Not the canvas itself: it answers to every name, also to `then`, so `await` would wait for it forever.
+  return { dots: ctx.dots, fills: ctx.fills };
+};
+
+test('the wage chart shows the six highest wages of each year, also of new provinces', async () => {
+  const { draw, ranking } = await import('./biayahidup.js');
+  const { default: wages } = await import('../data/wages.json');
+
+  for (let year = 2016; year <= 2026; year += 1) {
+    const highest = wages
+      .filter(({ history }) => history[year])
+      .sort((a, b) => b.history[year] - a.history[year])
+      .slice(0, 6)
+      .map(({ name }) => name);
+    const ctx = canvas();
+    draw({ ctx, w: 320, h: 212, time: (year - 2016) * 1.1, locale: 'en', pictures: [] });
+
+    assert.deepEqual(
+      ranking(year)
+        .slice(0, 6)
+        .map(({ name }) => name),
+      highest,
+    );
+    assert.deepEqual(ctx.words.filter((words) => highest.includes(words)).sort(), highest.sort(), String(year));
+  }
+});
+
+test('at the end every stock is a full square in the colour of its sector', async () => {
+  const { default: stocks } = await import('../data/stocks.json');
+  const { fills } = await drawStill('saham', 320);
+
+  assert.equal(fills.length, stocks.length);
+  assert.equal(new Set(fills.map(([, , , side]) => side.toFixed(3))).size, 1);
+  assert.ok(fills.every(([color]) => color !== '#f3f1ec'));
+});
+
+test('every earthquake that is counted is on the picture', async () => {
+  for (const w of [255, 296, 656]) {
+    for (const [x, y] of (await drawStill('bencana', w)).dots) {
+      assert.ok(x >= 0 && x <= w && y >= 0 && y <= 212, `${w}: ${x}, ${y}`);
+    }
+  }
+});

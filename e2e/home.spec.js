@@ -23,6 +23,7 @@ for (const [path, language, width] of [
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await expect(page.locator('.tin a')).toHaveCount(10);
+    await expect(page.locator('.tin a canvas')).toHaveCount(10);
 
     for (const canvas of await page.locator('canvas').all()) {
       await canvas.scrollIntoViewIfNeeded();
@@ -70,4 +71,56 @@ test('the theme and the language can change', async ({ page }) => {
   await page.getByRole('link', { name: 'ID', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Data terbuka, dalam kaleng');
   await expect(page.locator('.tin-wilayah a')).toHaveAttribute('href', 'https://wilayah.datatins.com/');
+});
+
+test('a picture loads only when it comes near the screen', async ({ page }) => {
+  const loaded = [];
+  page.on('request', (request) => loaded.push(new URL(request.url()).pathname));
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/');
+  await expect.poll(() => ink(page.locator('.tin-country canvas'))).not.toBe(0);
+  const isWorkset = (path) => path.startsWith('/moves/') || path.includes('workset');
+  expect(loaded.filter(isWorkset)).toEqual([]);
+
+  await page.locator('.tin-workset').scrollIntoViewIfNeeded();
+  await expect.poll(() => ink(page.locator('.tin-workset canvas'))).not.toBe(0);
+  expect(loaded.filter(isWorkset).length).toBeGreaterThan(4);
+});
+
+test('a broken picture and a missing font do not stop the others', async ({ page }) => {
+  await page.route(/\.woff2?$/, (route) => route.abort());
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+
+    HTMLCanvasElement.prototype.getContext = function (...values) {
+      return this.dataset.name === 'country' ? null : getContext.apply(this, values);
+    };
+  });
+  await page.goto('/');
+  const canvas = page.locator('.tin-fx canvas');
+  await expect.poll(() => ink(canvas)).not.toBe(0);
+  const first = await ink(canvas);
+  await expect.poll(() => ink(canvas)).not.toBe(first);
+});
+
+test('a picture that was never on the screen shows its still moment after a pause', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/');
+  await expect.poll(() => ink(page.locator('.tin-country canvas'))).not.toBe(0);
+  await page.getByRole('button', { name: 'Pause the pictures' }).click();
+  await page.locator('.tin-saham').scrollIntoViewIfNeeded();
+  await expect.poll(() => ink(page.locator('.tin-saham canvas'))).not.toBe(0);
+  const filled = await page.locator('.tin-saham canvas').evaluate((element) => {
+    const { data } = element.getContext('2d').getImageData(0, 0, element.width, element.height);
+
+    return data.filter((value, at) => at % 4 === 3 && value > 0).length / (data.length / 4);
+  });
+  expect(filled).toBeGreaterThan(0.3);
+});
+
+test('the pictures stop when the reader asks for less motion later', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Pause the pictures' })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('button', { name: 'Play the pictures' })).toBeVisible();
 });
