@@ -1,0 +1,44 @@
+---
+import { WORDS } from '../lib/i18n.js';
+import { icon } from '../lib/icons.js';
+import { logoMark, SITES } from '../lib/sites.js';
+import Base from './Base.astro';
+
+const { locale } = Astro.props;
+const words = WORDS[locale];
+---
+
+<Base locale={locale}>
+  <button slot="actions" class="icon-btn motion-toggle" type="button" data-pause={words.pause} data-play={words.play}>
+    <span class="icon-pause" set:html={icon('pause', { size: 16 })} />
+    <span class="icon-play" set:html={icon('play', { size: 16 })} />
+  </button>
+  <div class="intro">
+    <h1>{words.title}</h1>
+    <p>{words.intro}</p>
+  </div>
+  <ul class="shelf">
+    {
+      SITES.map((site) => (
+        <li class:list={['tin', `tin-${site.picture}`, site.wide && 'wide']}>
+          <a href={`https://${site.host}${site.paths[locale]}`}>
+            <span class="lid" />
+            <span class="label">
+              <canvas data-name={site.picture} aria-hidden="true" />
+            </span>
+            <div class="caption">
+              <Fragment set:html={logoMark(site.logo)} />
+              <h2>{site.name}</h2>
+              <p>{site[locale]}</p>
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <script>
+    import { play } from '../lib/player.js';
+
+    play(document.querySelectorAll('.label canvas'), document.querySelector('.motion-toggle'), document.documentElement.lang);
+  </script>
+</Base>

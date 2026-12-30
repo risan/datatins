@@ -1,0 +1,14 @@
+---
+import { pathOf, WORDS } from '../lib/i18n.js';
+import Base from './Base.astro';
+
+const { locale } = Astro.props;
+const words = WORDS[locale];
+---
+
+<Base locale={locale} missing>
+  <div class="intro">
+    <h1>{words.missing}</h1>
+    <p><a href={pathOf(locale)}>{words.back}</a></p>
+  </div>
+</Base>

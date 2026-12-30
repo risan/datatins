@@ -1,0 +1,485 @@
+/* The colours, fonts and header are the same as on the other datatins sites: indigo and the brown of soga bark on
+   unbleached cotton. */
+
+:root {
+  --paper: #f3f1ec;
+  --surface: #fbfaf7;
+  --panel: #ebe8e1;
+  --ink: #1b1a17;
+  --ink-2: #3f3c36;
+  --muted: #6a655c;
+  --rule: #e0dcd3;
+  --rule-strong: #c8c2b5;
+  --accent: #2e3a8c;
+  --accent-wash: #e6e7f2;
+  --on-accent: #fbfaf7;
+  --soga: #8e4e24;
+
+  --sans: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Fragment Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 1rem;
+  --fs-xl: 1.5rem;
+
+  --fw-label: 500;
+  --fw-strong: 600;
+  --fw-hero: 700;
+
+  --s-2: 4px;
+  --s-3: 8px;
+  --s-4: 12px;
+  --s-5: 16px;
+  --s-6: 24px;
+  --s-7: 32px;
+
+  --r-1: 2px;
+
+  --gutter: 16px;
+  --page-max: 1360px;
+  --header-h: 48px;
+  --control-h: 32px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --t-fast: 120ms;
+  --t-base: 180ms;
+
+  color-scheme: light;
+}
+
+/* The dark tokens appear twice: once for a system that asks for dark (unless the reader picked light), once for a reader who picked dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #121315;
+    --surface: #191a1d;
+    --panel: #212327;
+    --ink: #ebe8e1;
+    --ink-2: #c9c5bc;
+    --muted: #9b968c;
+    --rule: #2a2c30;
+    --rule-strong: #3b3e44;
+    --accent: #a3abf0;
+    --accent-wash: #24274a;
+    --on-accent: #121315;
+    --soga: #dc9a66;
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #121315;
+  --surface: #191a1d;
+  --panel: #212327;
+  --ink: #ebe8e1;
+  --ink-2: #c9c5bc;
+  --muted: #9b968c;
+  --rule: #2a2c30;
+  --rule-strong: #3b3e44;
+  --accent: #a3abf0;
+  --accent-wash: #24274a;
+  --on-accent: #121315;
+  --soga: #dc9a66;
+
+  color-scheme: dark;
+}
+
+@media (max-width: 719px) {
+  :root {
+    --gutter: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--s-4);
+  z-index: 100;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-1);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--fw-strong);
+}
+
+.skip-link:focus {
+  top: var(--s-3);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.icon-btn:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.seg {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  height: var(--header-h);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-hero);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+
+.seg {
+  margin-left: var(--s-3);
+}
+
+.seg a {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--control-h) - 2px);
+  padding: 0 var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-label);
+}
+
+.seg a + a {
+  border-left: 1px solid var(--rule);
+}
+
+.seg a[href]:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.seg a[aria-current='true'] {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: var(--fw-strong);
+}
+
+.theme-icon {
+  display: none;
+}
+
+.theme-icon-system {
+  display: inline-flex;
+}
+
+:root[data-theme] .theme-icon-system {
+  display: none;
+}
+
+:root[data-theme='light'] .theme-icon-light,
+:root[data-theme='dark'] .theme-icon-dark {
+  display: inline-flex;
+}
+
+/* The button shows what a click does. */
+.motion-toggle[aria-pressed='true'] .icon-pause,
+.motion-toggle:not([aria-pressed='true']) .icon-play {
+  display: none;
+}
+
+.motion-toggle span {
+  display: inline-flex;
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-5);
+  padding: var(--s-6) 0 var(--s-5);
+}
+
+.intro h1 {
+  font-size: 1.75rem;
+  font-weight: var(--fw-hero);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.intro p {
+  color: var(--ink-2);
+}
+
+/* The shelf */
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-6) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wide {
+  grid-column: span 2;
+}
+
+.tin a {
+  display: block;
+  color: inherit;
+}
+
+/* A tin from the side: the lid with the leaf shape of the logo, the label, and the round bottom. */
+.lid {
+  display: block;
+  height: 14px;
+  margin-bottom: 3px;
+  border-radius: 14px 0;
+  background: var(--lid);
+  transform-origin: 0 100%;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.label {
+  display: block;
+  overflow: hidden;
+  height: 212px;
+  border-radius: 0 0 16px 16px;
+  background: var(--field);
+}
+
+.label canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tin a:hover .lid,
+.tin a:focus-visible .lid {
+  transform: translateY(-5px) rotate(-1.6deg);
+}
+
+.wide a:hover .lid,
+.wide a:focus-visible .lid {
+  transform: translateY(-5px) rotate(-0.8deg);
+}
+
+.tin a:focus-visible {
+  outline-offset: 6px;
+}
+
+.caption {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 1px var(--s-3);
+  align-items: center;
+  padding-top: var(--s-4);
+}
+
+.caption h2 {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-hero);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.tin a:hover h2 {
+  color: var(--accent);
+}
+
+.caption p {
+  grid-column: 2;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.tin-country {
+  --field: #2d7a80;
+  --lid: #dc9a66;
+}
+
+.tin-wilayah {
+  --field: #f3e6db;
+  --lid: #2e3a8c;
+}
+
+.tin-fx {
+  --field: #2e3a8c;
+  --lid: #dc9a66;
+}
+
+.tin-saham {
+  --field: #232428;
+  --lid: #5cc2b1;
+}
+
+.tin-reksadana {
+  --field: #e4e0d6;
+  --lid: #7b4a87;
+}
+
+.tin-biayahidup {
+  --field: #8e4e24;
+  --lid: #dc9a66;
+}
+
+.tin-apbd {
+  --field: #dfe1f0;
+  --lid: #2e3a8c;
+}
+
+.tin-bencana {
+  --field: #1a2152;
+  --lid: #dc9a66;
+}
+
+.tin-quran {
+  --field: #f3e6db;
+  --lid: #2d7a80;
+}
+
+.tin-workset {
+  --field: #ece7dc;
+  --lid: #b2361f;
+}
+
+.tin-workset canvas {
+  mix-blend-mode: multiply;
+}
+
+.site-footer {
+  margin-top: var(--s-7);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-6);
+  padding-top: var(--s-4);
+  padding-bottom: var(--s-4);
+}
+
+@media (max-width: 1099px) {
+  .shelf {
+    /* Fills the place beside a narrow tin when a wide one goes to the next row. */
+    grid-auto-flow: dense;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide {
+    grid-column: auto;
+  }
+
+  .label {
+    height: 190px;
+  }
+
+  .intro {
+    padding: var(--s-5) 0 var(--s-5);
+  }
+}
