@@ -86,6 +86,8 @@ export function playFilms(films, button) {
   );
 
   for (const film of films) {
+    // Safari only starts a film by itself when the property is set too.
+    film.muted = true;
     onScreen.observe(film);
   }
 
