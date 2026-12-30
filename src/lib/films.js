@@ -23,7 +23,7 @@ export function playFilms(films, button) {
 
       if (response.ok) {
         film.src = URL.createObjectURL(await response.blob());
-        update();
+        refresh(film);
       }
     } catch {
       // The reader is offline.
@@ -32,25 +32,25 @@ export function playFilms(films, button) {
     }
   };
 
-  const update = () => {
-    for (const film of films) {
-      if (!moving || document.hidden || !visible.has(film)) {
-        film.pause();
-      } else if (film.src) {
-        // The browser can refuse, for example to save power. Then the still picture stays.
-        film.play().catch(() => {});
-      } else if (!loading.has(film)) {
-        load(film);
-      }
+  const refresh = (film) => {
+    if (!moving || document.hidden || !visible.has(film)) {
+      film.pause();
+    } else if (film.src) {
+      // The browser can refuse, for example to save power. Then the still picture stays.
+      film.play().catch(() => {});
+    } else if (!loading.has(film)) {
+      load(film);
     }
   };
+
+  const refreshAll = () => films.forEach(refresh);
 
   const setMoving = (value) => {
     moving = value;
     button.setAttribute('aria-pressed', String(!moving));
     button.title = moving ? button.dataset.pause : button.dataset.play;
     button.setAttribute('aria-label', button.title);
-    update();
+    refreshAll();
   };
 
   button.addEventListener('click', () => {
@@ -78,9 +78,8 @@ export function playFilms(films, button) {
     (entries) => {
       for (const { target, isIntersecting } of entries) {
         visible[isIntersecting ? 'add' : 'delete'](target);
+        refresh(target);
       }
-
-      update();
     },
     // The part behind the header, 48px and its line, does not count.
     { rootMargin: '-49px 0px 0px', threshold: 0.25 },
@@ -90,6 +89,6 @@ export function playFilms(films, button) {
     onScreen.observe(film);
   }
 
-  document.addEventListener('visibilitychange', update);
+  document.addEventListener('visibilitychange', refreshAll);
   setMoving(moving);
 }

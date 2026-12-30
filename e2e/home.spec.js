@@ -139,9 +139,11 @@ test('a film that did not load is tried again, and does not stop the others', as
   await page.goto('/');
   const [first, second] = [page.locator('video').first(), page.locator('video').nth(1)];
   await expect.poll(() => timeOf(second)).toBeGreaterThan(0);
-  expect(await timeOf(first)).toBe(0);
+  // The other films that load do not start a new try.
+  expect(requests).toBe(1);
   await page.getByRole('button', { name: 'Pause the films' }).click();
   await page.getByRole('button', { name: 'Play the films' }).click();
   await expect.poll(() => timeOf(first)).toBeGreaterThan(0);
+  expect(requests).toBe(2);
   expect(errors).toEqual([]);
 });
