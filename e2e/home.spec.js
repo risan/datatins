@@ -147,3 +147,12 @@ test('a film that did not load is tried again, and does not stop the others', as
   expect(requests).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('visits are counted for the home page, and the tests cannot reach the counter', async ({ page }) => {
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    request.url().startsWith('https://patrol.risanb.com/'),
+  );
+  await page.goto('/');
+  expect((await failed).failure().errorText).toBe('net::ERR_NAME_NOT_RESOLVED');
+  await expect(page.locator('script[data-site="datatins.com"]')).toHaveCount(1);
+});
