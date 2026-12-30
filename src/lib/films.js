@@ -4,6 +4,7 @@ const STORAGE_KEY = 'pictures';
 export function playFilms(films, button) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const visible = new Set();
+  const loading = new Set();
   let moving = !calm.matches;
 
   try {
@@ -12,14 +13,34 @@ export function playFilms(films, button) {
     // Without storage, a pause is only for this page.
   }
 
+  // Safari plays a film only from a server that can send parts of a file, and Cloudflare sends these files only whole.
+  // So the page downloads the film first. A film that fails keeps its still picture until the next try.
+  const load = async (film) => {
+    loading.add(film);
+
+    try {
+      const response = await fetch(film.dataset.src);
+
+      if (response.ok) {
+        film.src = URL.createObjectURL(await response.blob());
+        update();
+      }
+    } catch {
+      // The reader is offline.
+    } finally {
+      loading.delete(film);
+    }
+  };
+
   const update = () => {
     for (const film of films) {
-      if (moving && !document.hidden && visible.has(film)) {
-        film.src ||= film.dataset.src;
+      if (!moving || document.hidden || !visible.has(film)) {
+        film.pause();
+      } else if (film.src) {
         // The browser can refuse, for example to save power. Then the still picture stays.
         film.play().catch(() => {});
-      } else {
-        film.pause();
+      } else if (!loading.has(film)) {
+        load(film);
       }
     }
   };
