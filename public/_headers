@@ -1,8 +1,5 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-/moves/*
-  Cache-Control: public, max-age=86400
-
-/flags/*
+/covers/*
   Cache-Control: public, max-age=86400

@@ -1,8 +1,6 @@
 # datatins
 
-The start page of [datatins.com](https://datatins.com): ten free websites with open data, each one drawn as a tin with a moving label.
-
-Every label is a small picture that a canvas draws from real data of that site. No videos, no trackers, no login.
+The start page of [datatins.com](https://datatins.com): ten free websites with open data, each with a short film of the real site.
 
 ## Work on it
 
@@ -11,7 +9,6 @@ You need Node 24 (see `.node-version`).
 ```bash
 npm ci
 npm run dev
-npm test                  # every picture, at every moment, in both languages
 npm run build
 npm run test:e2e          # the built site in a browser
 ```
@@ -20,19 +17,28 @@ npm run test:e2e          # the built site in a browser
 
 | Path | What it is |
 | --- | --- |
-| `src/lib/sites.js` | The sites on the shelf, with their texts |
+| `src/lib/sites.js` | The sites, in their order on the page, with their texts |
 | `src/lib/i18n.js` | The other texts, in English and Indonesian |
-| `src/previews/*.js` | One moving picture for each site. `draw` depends only on the time, so a picture can stop anywhere |
-| `src/lib/player.js` | Loads a picture when it is near the screen, moves it only while you see it, and stops it for the pause button |
-| `src/data/*.json` | The pieces of real data for the pictures |
-| `scripts/snapshot.js` | Takes those pieces from the live sites: `npm run snapshot`. Run it by hand when a picture needs newer data |
+| `src/lib/films.js` | Plays a film only while you see it, and stops it for the pause button |
+| `public/covers/` | The film of each site, and its first picture |
+| `scripts/scenes.js` | What each film shows |
+| `scripts/record.js` | Records the films from the live sites |
+| `scripts/images.js` | Draws the share picture and the icons |
 | `logos/` | The logos of the sites, the same files as on the sites |
+
+## Record the films
+
+You need `ffmpeg`. A film takes about 30 seconds to record, the large one longer.
+
+```bash
+npm run record                # all of them
+npm run record -- fx quran    # only these
+```
 
 ## Add a site
 
 1. Add its logo to `logos/` and its entry to `src/lib/sites.js`.
-2. Add a picture with the same name to `src/previews/`, with `seconds` (the length), `still` (the moment to show without motion) and `draw`.
-3. Give the tin two colours in `src/styles/global.css`.
+2. Add a scene with the same name to `scripts/scenes.js`, and record it.
 
 ## Deploy
 
@@ -40,4 +46,4 @@ Cloudflare builds and deploys every push to `main` with `npm run build` and `npm
 
 ## Sources
 
-Flags: [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0). Quran text: [Tanzil](https://tanzil.net/) (CC BY 3.0). World map: [Natural Earth](https://www.naturalearthdata.com/). Translations: see [Quran JSON](https://github.com/risan/quran-json). The other data comes from the sites themselves, and each site names its sources.
+Maps in the films: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org/), [OpenFreeMap](https://openfreemap.org/) and [Natural Earth](https://www.naturalearthdata.com/). Quran text: [Tanzil](https://tanzil.net/) (CC BY 3.0). Each site names the sources of its data.

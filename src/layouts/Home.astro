@@ -6,6 +6,7 @@ import Base from './Base.astro';
 
 const { locale } = Astro.props;
 const words = WORDS[locale];
+const linkOf = (site) => `https://${site.host}${site.paths[locale]}`;
 ---
 
 <Base locale={locale}>
@@ -13,32 +14,35 @@ const words = WORDS[locale];
     <span class="icon-pause" set:html={icon('pause', { size: 16 })} />
     <span class="icon-play" set:html={icon('play', { size: 16 })} />
   </button>
+  <div class="home">
   <div class="intro">
     <h1>{words.title}</h1>
     <p>{words.intro}</p>
   </div>
-  <ul class="shelf">
+  <ul class="sites">
     {
-      SITES.map((site) => (
-        <li class:list={['tin', `tin-${site.picture}`, site.wide && 'wide']}>
-          <a href={`https://${site.host}${site.paths[locale]}`}>
-            <span class="lid" />
-            <span class="label">
-              <canvas data-name={site.picture} aria-hidden="true" />
+      SITES.map((site, index) => (
+        <li>
+          <a href={linkOf(site)}>
+            <span class="cover">
+              <img src={`/covers/${site.cover}.webp`} alt="" width="960" height="600" loading={index === 0 ? 'eager' : 'lazy'} />
+              <video src={`/covers/${site.cover}.mp4`} width="960" height="600" preload="none" muted loop playsinline aria-hidden="true" />
             </span>
-            <div class="caption">
-              <Fragment set:html={logoMark(site.logo)} />
+            <span class="caption">
+              <Fragment set:html={logoMark(site.cover)} />
               <h2>{site.name}</h2>
+              <span class="host">{site.host}</span>
               <p>{site[locale]}</p>
-            </div>
+            </span>
           </a>
         </li>
       ))
     }
   </ul>
+  </div>
   <script>
-    import { play } from '../lib/player.js';
+    import { playFilms } from '../lib/films.js';
 
-    play(document.querySelectorAll('.label canvas'), document.querySelector('.motion-toggle'), document.documentElement.lang);
+    playFilms([...document.querySelectorAll('video')], document.querySelector('.motion-toggle'));
   </script>
 </Base>
