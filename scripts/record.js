@@ -2,7 +2,9 @@
 // Needs ffmpeg. The clock of the page is ours, so every picture is exactly 1/25 second after the one before.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, rename, unlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { SCENES } from './scenes.js';
 
@@ -14,7 +16,7 @@ const CURSOR = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="26" v
 const names = process.argv.slice(2);
 const ease = (share) => share * share * (3 - 2 * share);
 
-async function record(browser, name) {
+async function record(browser, name, folder) {
   const { url, theme, view, clip, seconds, ready, steps, large, speed = 1 } = SCENES[name];
   const [x, y, width] = clip;
   const height = width / 1.6;
@@ -28,7 +30,12 @@ async function record(browser, name) {
   await context.route(/patrol\.risanb|cloudflareinsights/, (route) => route.abort());
   const page = await context.newPage();
   await page.clock.install();
-  await page.goto(url);
+  const response = await page.goto(url);
+
+  if (!response.ok()) {
+    throw new Error(`${url}: ${response.status()}`);
+  }
+
   await page.addStyleTag({
     content: '::-webkit-scrollbar { display: none } * { caret-color: transparent !important }',
   });
@@ -45,7 +52,8 @@ async function record(browser, name) {
 
   let mouse = steps[0].to ?? [view[0] / 2, view[1] / 2];
   const frames = Math.round(seconds * FPS);
-  const file = `${OUT}${name}`;
+  const file = join(folder, name);
+  const actions = [];
   const film = spawn(
     'ffmpeg',
     [
@@ -97,7 +105,9 @@ async function record(browser, name) {
         step.done = true;
         // Not awaited: a click waits for frames, and the frames wait for the clock below.
         const action = step.do === 'click' ? page.mouse.click(...mouse) : step.do(page);
-        action.catch((error) => console.error(name, step.at, error.message.split('\n')[0]));
+        actions.push(action);
+        // The failure comes out below, after the last picture.
+        action.catch(() => {});
       }
     }
 
@@ -114,7 +124,14 @@ async function record(browser, name) {
   }
 
   film.stdin.end();
-  await closed;
+  const [code] = await closed;
+
+  if (code !== 0) {
+    throw new Error(`ffmpeg failed for ${name}`);
+  }
+
+  await page.clock.resume();
+  await Promise.all(actions);
   await context.close();
 
   // The end fades into the start, so the film can run in a circle.
@@ -142,20 +159,22 @@ async function record(browser, name) {
     large ? '27' : '26',
     '-movflags',
     '+faststart',
-    `${file}.new.mp4`,
+    `${file}.mp4`,
   );
-  run('-i', `${file}.new.mp4`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '84', `${file}.webp`);
-  await rename(`${file}.new.mp4`, `${file}.mp4`);
-  await unlink(`${file}.raw.mp4`);
+  run('-i', `${file}.mp4`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '84', `${file}.webp`);
+  // Only a recording without an error replaces the one before.
+  await copyFile(`${file}.mp4`, join(OUT, `${name}.mp4`));
+  await copyFile(`${file}.webp`, join(OUT, `${name}.webp`));
   console.log(name);
 }
 
 await mkdir(OUT, { recursive: true });
+const folder = await mkdtemp(join(tmpdir(), 'covers-'));
 const browser = await chromium.launch();
 const jobs = names.length ? names : Object.keys(SCENES);
 const work = async () => {
   while (jobs.length) {
-    await record(browser, jobs.shift());
+    await record(browser, jobs.shift(), folder);
   }
 };
 
@@ -163,4 +182,5 @@ try {
   await Promise.all([work(), work()]);
 } finally {
   await browser.close();
+  await rm(folder, { recursive: true });
 }

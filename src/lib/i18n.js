@@ -15,7 +15,8 @@ export const WORDS = {
     theme: { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' },
     footer: 'Every site names the sources of its data. The films show the real sites.',
     code: 'Source code',
-    credits: 'Maps in the films: OpenStreetMap, OpenMapTiles, OpenFreeMap, Natural Earth. Quran text: Tanzil.',
+    credits:
+      'Maps in the films: OpenStreetMap, OpenMapTiles, OpenFreeMap, Natural Earth. Quran text: Tanzil. English translation: Rowwad Translation Center, QuranEnc.com, version 1.0.19.',
     missing: 'This page does not exist',
     back: 'Go to the start page',
   },
@@ -32,7 +33,8 @@ export const WORDS = {
     theme: { system: 'Tema: sistem', light: 'Tema: terang', dark: 'Tema: gelap' },
     footer: 'Setiap situs menyebut sumber datanya. Filmnya merekam situs aslinya.',
     code: 'Kode sumber',
-    credits: 'Peta di film: OpenStreetMap, OpenMapTiles, OpenFreeMap, Natural Earth. Teks Quran: Tanzil.',
+    credits:
+      'Peta di film: OpenStreetMap, OpenMapTiles, OpenFreeMap, Natural Earth. Teks Quran: Tanzil. Terjemahan Inggris: Rowwad Translation Center, QuranEnc.com, versi 1.0.19.',
     missing: 'Halaman ini tidak ada',
     back: 'Ke halaman awal',
   },

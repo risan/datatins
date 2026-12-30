@@ -8,6 +8,7 @@ You need Node 24 (see `.node-version`).
 
 ```bash
 npm ci
+npx playwright install chromium   # for the tests and the recordings
 npm run dev
 npm run build
 npm run test:e2e          # the built site in a browser
@@ -46,4 +47,4 @@ Cloudflare builds and deploys every push to `main` with `npm run build` and `npm
 
 ## Sources
 
-Maps in the films: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org/), [OpenFreeMap](https://openfreemap.org/) and [Natural Earth](https://www.naturalearthdata.com/). Quran text: [Tanzil](https://tanzil.net/) (CC BY 3.0). Each site names the sources of its data.
+Maps in the films: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org/), [OpenFreeMap](https://openfreemap.org/) and [Natural Earth](https://www.naturalearthdata.com/). Quran text: [Tanzil](https://tanzil.net/) (CC BY 3.0). English translation in the Quran film: Rowwad Translation Center, from [QuranEnc.com](https://quranenc.com/), version 1.0.19. Change this line and the credits in `src/lib/i18n.js` when a new film shows another version. Each site names the sources of its data.

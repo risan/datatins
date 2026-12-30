@@ -24,16 +24,16 @@ const linkOf = (site) => `https://${site.host}${site.paths[locale]}`;
       SITES.map((site, index) => (
         <li>
           <a href={linkOf(site)}>
-            <span class="cover">
+            <div class="cover">
               <img src={`/covers/${site.cover}.webp`} alt="" width="960" height="600" loading={index === 0 ? 'eager' : 'lazy'} />
-              <video src={`/covers/${site.cover}.mp4`} width="960" height="600" preload="none" muted loop playsinline aria-hidden="true" />
-            </span>
-            <span class="caption">
+              <video data-src={`/covers/${site.cover}.mp4`} width="960" height="600" preload="none" muted loop playsinline aria-hidden="true" />
+            </div>
+            <div class="caption">
               <Fragment set:html={logoMark(site.cover)} />
               <h2>{site.name}</h2>
               <span class="host">{site.host}</span>
               <p>{site[locale]}</p>
-            </span>
+            </div>
           </a>
         </li>
       ))

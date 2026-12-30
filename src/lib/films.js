@@ -14,7 +14,8 @@ export function playFilms(films, button) {
 
   const update = () => {
     for (const film of films) {
-      if (moving && visible.has(film)) {
+      if (moving && !document.hidden && visible.has(film)) {
+        film.src ||= film.dataset.src;
         // The browser can refuse, for example to save power. Then the still picture stays.
         film.play().catch(() => {});
       } else {
@@ -60,12 +61,14 @@ export function playFilms(films, button) {
 
       update();
     },
-    { threshold: 0.25 },
+    // The part behind the header, 48px and its line, does not count.
+    { rootMargin: '-49px 0px 0px', threshold: 0.25 },
   );
 
   for (const film of films) {
     onScreen.observe(film);
   }
 
+  document.addEventListener('visibilitychange', update);
   setMoving(moving);
 }

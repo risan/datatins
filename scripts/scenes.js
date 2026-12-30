@@ -48,13 +48,13 @@ export const SCENES = {
   saham: {
     url: 'https://saham.datatins.com/en/saham/BBCA/',
     theme: 'dark',
-    view: [740, 620],
-    clip: [8, 56, 724],
+    view: [880, 640],
+    clip: [8, 56, 864],
     seconds: 9,
     ready: show('h2:text-is("Price & volume")'),
     steps: [
       { at: 0, to: [150, 300] },
-      { at: 0.4, for: 1.8, to: [600, 260] },
+      { at: 0.4, for: 1.8, to: [720, 260] },
       ...click(2.6, 'button:text-is("5Y")'),
       { at: 3.8, for: 1.6, to: [200, 280] },
       ...click(5.8, 'button:text-is("1Y")'),
@@ -64,8 +64,8 @@ export const SCENES = {
   fx: {
     url: 'https://fx.datatins.com/currency/idr/',
     theme: 'light',
-    view: [740, 620],
-    clip: [8, 56, 724],
+    view: [736, 620],
+    clip: [8, 49, 720],
     seconds: 9,
     ready: show('h2:text-is("Exchange rate chart")'),
     steps: [

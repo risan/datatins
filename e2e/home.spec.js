@@ -1,5 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { SITES } from '../src/lib/sites.js';
+
+// Written out here, so a mistake in src/lib/sites.js does not change what the tests expect: the cover, then the
+// address in English and in Indonesian.
+const SITES = [
+  ['bencana', 'https://bencana.datatins.com/en/', 'https://bencana.datatins.com/'],
+  ['wilayah', 'https://wilayah.datatins.com/en/', 'https://wilayah.datatins.com/'],
+  ['country', 'https://country.datatins.com/', 'https://country.datatins.com/id/'],
+  ['fx', 'https://fx.datatins.com/', 'https://fx.datatins.com/id/'],
+  ['saham', 'https://saham.datatins.com/en/', 'https://saham.datatins.com/'],
+  ['reksadana', 'https://reksadana.datatins.com/en/', 'https://reksadana.datatins.com/'],
+  ['apbd', 'https://apbd.datatins.com/en/', 'https://apbd.datatins.com/'],
+  ['biayahidup', 'https://biayahidup.datatins.com/en/', 'https://biayahidup.datatins.com/'],
+  ['quran', 'https://quran.datatins.com/', 'https://quran.datatins.com/'],
+  ['workset', 'https://workset.datatins.com/', 'https://workset.datatins.com/'],
+];
 
 const timeOf = (film) => film.evaluate((element) => element.currentTime);
 const isPaused = (film) => film.evaluate((element) => element.paused);
@@ -16,12 +30,14 @@ for (const [path, language, width] of [
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await expect(page.locator('.sites a')).toHaveCount(SITES.length);
 
-    for (const site of SITES) {
-      const link = page.locator(`.sites a[href="https://${site.host}${site.paths[language]}"]`);
+    for (const [index, [cover, english, indonesian]] of SITES.entries()) {
+      const link = page.locator('.sites a').nth(index);
+      await expect(link).toHaveAttribute('href', language === 'en' ? english : indonesian);
       await link.scrollIntoViewIfNeeded();
-      await expect(link).toContainText(site[language]);
+      await expect(link.locator('img')).toHaveAttribute('src', `/covers/${cover}.webp`);
       await expect.poll(() => link.locator('img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
       await expect.poll(() => timeOf(link.locator('video'))).toBeGreaterThan(0);
+      expect(await link.locator('video').evaluate((film) => film.src)).toMatch(new RegExp(`/covers/${cover}\\.mp4$`));
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -44,7 +60,7 @@ test('the pause button stops the films and is remembered', async ({ page }) => {
 test('nothing moves or loads for a reader who asked for less motion', async ({ browser }) => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   const films = [];
-  page.on('request', (request) => request.url().endsWith('.mp4') && films.push(request.url()));
+  page.on('request', (request) => request.url().endsWith('.mp4') && films.push(request.url().split('/').pop()));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Play the films' })).toBeVisible();
   await page.waitForTimeout(400);
@@ -63,12 +79,13 @@ test('the films stop when the reader asks for less motion later', async ({ page 
 
 test('a film loads and runs only while it is on the screen', async ({ page }) => {
   const films = [];
-  page.on('request', (request) => request.url().endsWith('.mp4') && films.push(request.url()));
-  await page.setViewportSize({ width: 390, height: 700 });
+  page.on('request', (request) => request.url().endsWith('.mp4') && films.push(request.url().split('/').pop()));
+  await page.setViewportSize({ width: 390, height: 560 });
   await page.goto('/');
   const [first, last] = [page.locator('video').first(), page.locator('video').last()];
   await expect.poll(() => timeOf(first)).toBeGreaterThan(0);
-  expect(films.some((url) => url.includes(SITES.at(-1).cover))).toBe(false);
+  await page.waitForTimeout(300);
+  expect([...new Set(films)]).toEqual(['bencana.mp4']);
 
   await last.scrollIntoViewIfNeeded();
   await expect.poll(() => timeOf(last)).toBeGreaterThan(0);
@@ -84,4 +101,25 @@ test('the theme and the language can change', async ({ page }) => {
   await page.getByRole('link', { name: 'ID', exact: true }).click();
   await expect(page).toHaveURL(/\/id\/$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('the films stop in a hidden tab and behind the header', async ({ page }) => {
+  await page.setViewportSize({ width: 610, height: 500 });
+  await page.goto('/');
+  const film = page.locator('video').first();
+  await expect.poll(() => timeOf(film)).toBeGreaterThan(0);
+  const setHidden = (value) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value);
+  await setHidden(true);
+  await expect.poll(() => isPaused(film)).toBe(true);
+  await setHidden(false);
+  await expect.poll(() => isPaused(film)).toBe(false);
+
+  // More than a quarter of the cover is still in the window, but all of it is behind the header.
+  await film.evaluate((element) => scrollBy(0, element.getBoundingClientRect().bottom - 47));
+  expect(await film.evaluate((element) => 47 / element.clientHeight)).toBeGreaterThan(0.25);
+  await expect.poll(() => isPaused(film)).toBe(true);
 });
