@@ -175,7 +175,8 @@ export const SCENES = {
     view: [1100, 740],
     clip: [12, 54, 1076],
     seconds: 11,
-    ready: show('.school-map'),
+    // The canvas is only there when the map works.
+    ready: show('.school-map canvas'),
     steps: [
       { at: 0, to: [820, 420] },
       ...click(0.8, 'button.name >> nth=1', 1),
