@@ -13,6 +13,7 @@ const SITES = [
   ['biayahidup', 'https://biayahidup.datatins.com/en/', 'https://biayahidup.datatins.com/'],
   ['quran', 'https://quran.datatins.com/', 'https://quran.datatins.com/'],
   ['workset', 'https://workset.datatins.com/', 'https://workset.datatins.com/'],
+  ['sekolah', 'https://sekolah.datatins.com/en/', 'https://sekolah.datatins.com/'],
 ];
 
 const timeOf = (film) => film.evaluate((element) => element.currentTime);
@@ -46,6 +47,24 @@ for (const [path, language, width] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('the last site is not alone in its row on a large screen', async ({ page }) => {
+  const list = page.locator('.sites');
+  const last = list.locator('li').last();
+  const boxOf = (locator) => locator.boundingBox();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const cover = await boxOf(last.locator('.cover'));
+  const caption = await boxOf(last.locator('.caption'));
+
+  expect(cover.width).toBeCloseTo((await boxOf(list.locator('.cover').first())).width, 0);
+  expect(caption.x).toBeGreaterThan(cover.x + cover.width);
+  expect(caption.y).toBeGreaterThan(cover.y);
+
+  await page.setViewportSize({ width: 820, height: 900 });
+  expect((await boxOf(last)).width).toBeCloseTo((await boxOf(list)).width, 0);
+});
 
 test('the pause button stops the films and is remembered', async ({ page }) => {
   await page.goto('/');

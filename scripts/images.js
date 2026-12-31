@@ -25,7 +25,7 @@ svg { position: absolute; left: 62px; top: 60px; width: 110px; }
 h1 { position: absolute; left: 72px; top: 200px; margin: 0; font-size: 76px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
 p { position: absolute; left: 72px; top: 296px; width: 320px; margin: 0; font-size: 34px; text-wrap: balance; line-height: 1.25; color: #cbcdd8; }
 img { position: absolute; left: 430px; top: 72px; width: 860px; border-radius: 6px; }
-</style>${mark}<h1>datatins</h1><p>Ten tins of open data</p><img src="data:image/webp;base64,${cover}">`);
+</style>${mark}<h1>datatins</h1><p>Eleven tins of open data</p><img src="data:image/webp;base64,${cover}">`);
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: new URL('public/og.png', root).pathname });
 await browser.close();
