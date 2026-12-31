@@ -13,6 +13,7 @@ const SITES = [
   ['biayahidup', 'https://biayahidup.datatins.com/en/', 'https://biayahidup.datatins.com/'],
   ['quran', 'https://quran.datatins.com/', 'https://quran.datatins.com/'],
   ['workset', 'https://workset.datatins.com/', 'https://workset.datatins.com/'],
+  ['sekolah', 'https://sekolah.datatins.com/en/', 'https://sekolah.datatins.com/'],
 ];
 
 const timeOf = (film) => film.evaluate((element) => element.currentTime);

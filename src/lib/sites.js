@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 
-// The first one has the large cover. Light and dark covers take turns. `paths` is for a site whose start page is not the
-// same in both languages, and `cover` is the name of its logo and its cover.
+// The first one has the large cover, and so has the last one when it would be alone in its row. Light and dark covers
+// take turns. `paths` is for a site whose start page is not the same in both languages, and `cover` is the name of its
+// logo and its cover.
 export const SITES = [
   {
     host: 'bencana.datatins.com',
@@ -82,6 +83,14 @@ export const SITES = [
     paths: { en: '/', id: '/' },
     en: 'Plan a workout with the things you have at home.',
     id: 'Susun latihan dengan alat yang ada di rumah.',
+  },
+  {
+    host: 'sekolah.datatins.com',
+    cover: 'sekolah',
+    name: 'Sekolah',
+    paths: { en: '/en/', id: '/' },
+    en: 'Every school in Indonesia: a map, a search, and data on students, teachers and accreditation.',
+    id: 'Semua sekolah di Indonesia: peta, pencarian, serta data siswa, guru, dan akreditasi.',
   },
 ];
 

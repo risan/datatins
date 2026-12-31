@@ -168,4 +168,20 @@ export const SCENES = {
       { at: 8, for: 0.8, to: [300, 270] },
     ],
   },
+  sekolah: {
+    url: 'https://sekolah.datatins.com/en/daerah/kota-bandung/?jenjang=SMA',
+    theme: 'dark',
+    large: true,
+    view: [1100, 740],
+    clip: [12, 54, 1076],
+    seconds: 11,
+    ready: show('.school-map'),
+    steps: [
+      { at: 0, to: [820, 420] },
+      ...click(0.8, 'button.name >> nth=1', 1),
+      ...click(3.8, 'button.name >> nth=3', 0.8),
+      ...click(6.6, 'button.name >> nth=0', 0.8),
+      { at: 9.2, for: 1.2, to: [820, 420] },
+    ],
+  },
 };

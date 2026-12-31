@@ -4,9 +4,9 @@ export const pathOf = (locale) => (locale === 'en' ? '/' : `/${locale}/`);
 
 export const WORDS = {
   en: {
-    title: 'Ten tins of open data',
+    title: 'Eleven tins of open data',
     description:
-      'Ten free websites with open data about money, places and people. Look around, download the files or use the API.',
+      'Eleven free websites with open data about money, places and people. Look around, download the files or use the API.',
     intro: 'Free websites about money, places and people. Look around, download the files or use the API. No login.',
     skip: 'Skip to content',
     language: 'Language',
@@ -21,9 +21,9 @@ export const WORDS = {
     back: 'Go to the start page',
   },
   id: {
-    title: 'Sepuluh kaleng data terbuka',
+    title: 'Sebelas kaleng data terbuka',
     description:
-      'Sepuluh situs gratis berisi data terbuka tentang uang, tempat, dan orang. Lihat-lihat, unduh berkasnya, atau pakai API-nya.',
+      'Sebelas situs gratis berisi data terbuka tentang uang, tempat, dan orang. Lihat-lihat, unduh berkasnya, atau pakai API-nya.',
     intro:
       'Situs gratis tentang uang, tempat, dan orang. Lihat-lihat, unduh berkasnya, atau pakai API-nya. Tanpa login.',
     skip: 'Langsung ke isi',
