@@ -99,12 +99,52 @@ for (const [path, language, width] of [
         return new Set(new Uint32Array(data.buffer)).size;
       });
       expect(colors).toBeGreaterThan(20);
-      const picture = await pictureOf(cover);
-      await expect.poll(() => pictureOf(cover)).not.toBe(picture);
     }
+
+    // All covers are drawn by the same code, and covers.spec.js checks the frames of each.
+    const last = page.locator('main canvas').last();
+    const picture = await pictureOf(last);
+    await expect.poll(async () => (await pictureOf(last)) !== picture).toBe(true);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
+  });
+}
+
+for (const [width, hasNames] of [
+  [320, false],
+  [1279, false],
+  [1280, true],
+]) {
+  test(`the tins fit at ${width}px, and their lids open`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const tins = page.locator('main nav a');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // Words only for screen readers are one pixel wide.
+    const names = await tins.locator('span').evaluateAll((all) => all.map((name) => name.offsetWidth > 1));
+    expect(names).toEqual(SITES.map(() => hasNames));
+
+    if (width > 640) {
+      const widths = await tins.evaluateAll((all) => all.map((tin) => tin.getBoundingClientRect().width));
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+    }
+
+    const heightOf = (part) =>
+      tins
+        .first()
+        .locator('path')
+        .nth(part)
+        .evaluate((path) => path.getBoundingClientRect().y);
+    const [lid, body] = [await heightOf(0), await heightOf(1)];
+    await tins.first().hover();
+    await expect.poll(() => heightOf(0)).toBeLessThan(lid - 2);
+    expect(await heightOf(1)).toBe(body);
+    await page.mouse.move(0, 0);
+    await expect.poll(() => heightOf(0)).toBe(lid);
+    await page.keyboard.press('Tab');
+    await tins.first().focus();
+    await expect.poll(() => heightOf(0)).toBeLessThan(lid - 2);
   });
 }
 

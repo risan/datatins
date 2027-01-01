@@ -24,13 +24,13 @@ const isLarge = (group, index) => group.sites.length % 3 === 2 && index < 2;
         // The room between the tins is the basis, and the rest is shared by their number, so all tins are equally wide.
         <ul
           class:list={['flex min-w-0 gap-3', sites.length > 3 && 'max-sm:w-full max-sm:flex-none!']}
-          style={`flex: ${sites.length} 1 ${(sites.length - 1) * 12}px`}
+          style={`flex: ${sites.length} 1 ${(sites.length - 1) * 0.75}rem`}
         >
           {sites.map((site) => (
             <li class="min-w-0 flex-1">
               <a class="group block" href={linkOf(site)} title={site.name}>
                 <Tin site={site} />
-                <span class="mt-2.5 block text-[.8125rem] font-semibold tracking-[-.01em] whitespace-nowrap max-xl:sr-only group-hover:text-accent">{site.name}</span>
+                <span class="mt-2.5 block text-[min(.8125rem,16px)] font-semibold leading-tight tracking-[-.01em] max-xl:sr-only group-hover:text-accent">{site.name}</span>
               </a>
             </li>
           ))}
