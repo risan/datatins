@@ -16,8 +16,6 @@
   --accent-wash: #e6e7f2;
   --on-accent: #fbfaf7;
   --soga: #8e4e24;
-  --tin: #d9d5ca;
-  --tin-dark: #b3ad9f;
   --control-h: 32px;
 
   color-scheme: light;
@@ -39,8 +37,6 @@
     --accent-wash: #24274a;
     --on-accent: #121315;
     --soga: #dc9a66;
-    --tin: #a9a69d;
-    --tin-dark: #7b786f;
 
     color-scheme: dark;
   }
@@ -59,8 +55,6 @@
   --accent-wash: #24274a;
   --on-accent: #121315;
   --soga: #dc9a66;
-  --tin: #a9a69d;
-  --tin-dark: #7b786f;
 
   color-scheme: dark;
 }

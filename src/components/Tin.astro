@@ -1,30 +1,17 @@
 ---
-// A tin with the logo of a site on its label.
+// A tin with the logo of a site: a lid, a label and a foot, like the logo of datatins.
 import { labelMark, lookOf } from '../lib/sites.js';
 
 const { site } = Astro.props;
-const { tin: height } = site;
-const top = 10;
-const bottom = height - 10;
-const size = Math.min(46, height - 52);
-// The part of a cylinder between two heights.
-const band = (from, to) => `M3 ${from}a47 8 0 0 0 94 0V${to}a47 8 0 0 1-94 0z`;
+const { ground, strong } = lookOf(site);
 ---
 
-<svg viewBox={`0 0 100 ${height}`} class="block w-full" aria-hidden="true">
-  <path fill="var(--tin-dark)" d={band(top, bottom)}></path>
-  <path fill={lookOf(site).ground} d={band(top + 7, bottom - 6)}></path>
+<svg viewBox="0 0 90 120" class="block w-full overflow-visible" aria-hidden="true">
   <path
-    fill="#000"
-    fill-opacity=".1"
-    d={`M78 ${top + 6.5}A47 8 0 0 0 97 ${top}V${bottom}A47 8 0 0 1 78 ${bottom + 6.5}z`}
+    class="motion-safe:transition-transform motion-safe:duration-200 group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5"
+    fill={strong}
+    d="M0 16A16 16 0 0 1 16 0H90A16 16 0 0 1 74 16z"
   ></path>
-  <ellipse cx="50" cy={top} rx="47" ry="8" fill="var(--tin)"></ellipse>
-  <ellipse cx="50" cy={top + 0.4} rx="41" ry="5.6" fill="var(--tin-dark)"></ellipse>
-  <ellipse cx="50" cy={top + 1.2} rx="40" ry="4.8" fill="var(--tin)"></ellipse>
-  <ellipse cx="57" cy={top + 1.2} rx="9" ry="2" fill="none" stroke="var(--tin-dark)" stroke-width="1.6"></ellipse>
-  <g
-    transform={`translate(${50 - size / 2} ${(height + 12) / 2 - size / 2}) scale(${size / 24})`}
-    set:html={labelMark(site)}
-  />
+  <path fill={ground} d="M0 21H90V97H0zM0 102H90V104A16 16 0 0 1 74 120H16A16 16 0 0 1 0 104z"></path>
+  <g transform="translate(20 34) scale(2.0833)" set:html={labelMark(site)} />
 </svg>

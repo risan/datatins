@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { LOOKS } from '../covers/mosaic.js';
 
 // The groups and their sites, in their order on the page. `paths` is for a site whose start page is not the same in both
-// languages, `cover` the name of its logo and its cover, and `tin` how tall its tin is. The colours belong to the group.
+// languages, and `cover` the name of its logo and its cover. The colours belong to the group.
 export const GROUPS = [
   {
     id: 'indonesia',
@@ -11,7 +11,6 @@ export const GROUPS = [
       {
         host: 'wilayah.datatins.com',
         cover: 'wilayah',
-        tin: 128,
         name: 'Wilayah ID',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -26,7 +25,6 @@ export const GROUPS = [
       {
         host: 'biayahidup.datatins.com',
         cover: 'biayahidup',
-        tin: 106,
         name: 'Biaya Hidup',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -41,7 +39,6 @@ export const GROUPS = [
       {
         host: 'sekolah.datatins.com',
         cover: 'sekolah',
-        tin: 86,
         name: 'Sekolah',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -56,7 +53,6 @@ export const GROUPS = [
       {
         host: 'bencana.datatins.com',
         cover: 'bencana',
-        tin: 118,
         name: 'Bencana',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -71,7 +67,6 @@ export const GROUPS = [
       {
         host: 'apbd.datatins.com',
         cover: 'apbd',
-        tin: 98,
         name: 'APBD',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -92,7 +87,6 @@ export const GROUPS = [
       {
         host: 'saham.datatins.com',
         cover: 'saham',
-        tin: 92,
         name: 'Saham ID',
         paths: { en: '/en/', id: '/' },
         lead: { en: 'Every Indonesian stock in one table.', id: 'Semua saham Indonesia dalam satu tabel.' },
@@ -104,7 +98,6 @@ export const GROUPS = [
       {
         host: 'reksadana.datatins.com',
         cover: 'reksadana',
-        tin: 126,
         name: 'Reksadana ID',
         paths: { en: '/en/', id: '/' },
         lead: {
@@ -119,7 +112,6 @@ export const GROUPS = [
       {
         host: 'fx.datatins.com',
         cover: 'fx',
-        tin: 108,
         name: 'FX',
         paths: { en: '/', id: '/id/' },
         lead: { en: '187 currencies, in any base.', id: '187 mata uang, dengan basis apa pun.' },
@@ -137,7 +129,6 @@ export const GROUPS = [
       {
         host: 'country.datatins.com',
         cover: 'country',
-        tin: 104,
         name: 'Country',
         paths: { en: '/', id: '/id/' },
         lead: { en: 'Every country, with its flag and its facts.', id: 'Semua negara, dengan bendera dan faktanya.' },
@@ -149,7 +140,6 @@ export const GROUPS = [
       {
         host: 'quran.datatins.com',
         cover: 'quran',
-        tin: 122,
         name: 'Quran JSON',
         paths: { en: '/', id: '/' },
         lead: {
@@ -164,7 +154,6 @@ export const GROUPS = [
       {
         host: 'workset.datatins.com',
         cover: 'workset',
-        tin: 90,
         name: 'Workset',
         paths: { en: '/', id: '/' },
         lead: { en: 'A workout with the things you have at home.', id: 'Latihan dengan alat yang ada di rumah.' },

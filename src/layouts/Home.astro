@@ -18,22 +18,19 @@ const isLarge = (group, index) => group.sites.length % 3 === 2 && index < 2;
     <p class="max-w-[46ch] text-lg leading-relaxed text-ink-2 lg:pb-2">{words.intro}</p>
   </div>
 
-  <nav class="mt-12 flex flex-wrap items-end gap-x-5 gap-y-8 sm:mt-16 sm:flex-nowrap sm:gap-x-8" aria-label={words.shelf}>
+  <nav class="mt-12 flex flex-wrap gap-x-5 gap-y-7 sm:mt-16 sm:flex-nowrap sm:gap-x-9" aria-label={words.shelf}>
     {
-      GROUPS.map((group) => (
+      GROUPS.map(({ sites }) => (
+        // The room between the tins is the basis, and the rest is shared by their number, so all tins are equally wide.
         <ul
-          class:list={['flex min-w-0 items-end gap-3 border-b-[6px] border-rule-strong px-2', group.sites.length > 3 && 'max-sm:w-full max-sm:flex-none!']}
-          style={`flex: ${group.sites.length} 1 ${group.sites.length * 12 + 4}px`}
+          class:list={['flex min-w-0 gap-3', sites.length > 3 && 'max-sm:w-full max-sm:flex-none!']}
+          style={`flex: ${sites.length} 1 ${(sites.length - 1) * 12}px`}
         >
-          {group.sites.map((site) => (
+          {sites.map((site) => (
             <li class="min-w-0 flex-1">
-              <a
-                class="block transition-transform duration-200 ease-out hover:-translate-y-2 focus-visible:-translate-y-2"
-                href={linkOf(site)}
-                title={site.name}
-                aria-label={site.name}
-              >
+              <a class="group block" href={linkOf(site)} title={site.name}>
                 <Tin site={site} />
+                <span class="mt-2.5 block text-[.8125rem] font-semibold tracking-[-.01em] whitespace-nowrap max-xl:sr-only group-hover:text-accent">{site.name}</span>
               </a>
             </li>
           ))}
