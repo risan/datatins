@@ -2,6 +2,7 @@
 // Only needed when a cover should show newer numbers.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const REPOS = resolve(process.argv[2] ?? '..');
 const OUT = new URL('../src/covers/data/', import.meta.url).pathname;
@@ -29,7 +30,7 @@ function save(name, data) {
   console.log(name, `${Math.round(text.length / 1024)} KB`);
 }
 
-/** The shapes of a TopoJSON file, each with its rings of [longitude, latitude]. */
+/** The shapes of a TopoJSON file, each with its rings of [longitude, latitude]. A hole, such as a city in a regency, is a ring too. */
 function shapes(...path) {
   const { arcs, objects, transform } = json(...path);
   const { scale, translate } = transform;
@@ -52,7 +53,7 @@ function shapes(...path) {
 
   return Object.values(objects)[0].geometries.map(({ type, arcs: parts, properties }) => ({
     code: properties.code ?? properties.c,
-    rings: (type === 'Polygon' ? [parts] : parts).map((polygon) => ring(polygon[0])),
+    rings: (type === 'Polygon' ? [parts] : parts).flat().map(ring),
   }));
 }
 
@@ -174,10 +175,11 @@ mkdirSync(OUT, { recursive: true });
 }
 
 {
-  const quakes = csv('bencana/data/earthquakes.csv');
-  const months = Array(54 * 12).fill(0);
+  const quakes = csv('bencana/data/earthquakes.csv').toSorted((a, b) => a.time.localeCompare(b.time));
+  const [first, last] = [quakes[0], quakes.at(-1)].map(({ time }) => Number(time.slice(0, 4)));
+  const months = Array((last - first + 1) * 12).fill(0);
   const numbers = Uint32Array.from(quakes, ({ time, lat, lng, magnitude }) => {
-    months[(time.slice(0, 4) - 1973) * 12 + Number(time.slice(5, 7)) - 1] += 1;
+    months[(time.slice(0, 4) - first) * 12 + Number(time.slice(5, 7)) - 1] += 1;
 
     // 12 bits for the place from west to east, 12 from north to south, and 8 for the strength.
     return ((round((lng - 90) * 70) << 20) | (round((15 - lat) * 70) << 8) | round(magnitude * 10)) >>> 0;
@@ -189,20 +191,29 @@ mkdirSync(OUT, { recursive: true });
     }
   }
 
-  save('bencana', { first: 1973, months, quakes: Buffer.from(numbers.buffer).toString('base64') });
+  if (sum(months) !== quakes.length) {
+    throw new Error('Each earthquake must be in one month');
+  }
+
+  save('bencana', { first, months, quakes: Buffer.from(numbers.buffer).toString('base64') });
 }
 
 {
+  // Only cities and regencies: they spend a part of the money of their province again, so both together count twice. The
+  // site knows which reports are wrong. It reads its data from the folder where it runs.
   const YEAR = 2025;
-  const totals = {};
-
-  for (const { account, actual } of csv(`apbd/data/budgets/${YEAR}.csv`)) {
-    totals[account] = (totals[account] ?? 0) + Number(actual);
-  }
-
-  const share = (account) => round((totals[account] / totals.spending) * 100);
-  const [staff, goods, capital] = ['staff', 'goods', 'capital'].map(share);
-  save('apbd', { year: YEAR, shares: [staff, goods, capital, 100 - staff - goods - capital] });
+  const here = process.cwd();
+  process.chdir(join(REPOS, 'apbd'));
+  const { budgetOf, isProvince, regions, summaryOf } = await import(pathToFileURL(resolve('src/lib/data.js')));
+  process.chdir(here);
+  const budgets = regions
+    .filter((region) => !isProvince(region) && summaryOf(region.code, YEAR))
+    .map(({ code }) => budgetOf(code, YEAR));
+  const total = (account) => sum(budgets.map((budget) => budget.get(account)?.actual ?? 0));
+  const [staff, goods, capital] = ['staff', 'goods', 'capital'].map((account) =>
+    round((total(account) / total('spending')) * 100),
+  );
+  save('apbd', { year: YEAR, regions: budgets.length, shares: [staff, goods, capital, 100 - staff - goods - capital] });
 }
 
 {
@@ -249,13 +260,11 @@ mkdirSync(OUT, { recursive: true });
 }
 
 {
-  const months = new Map();
-
-  for (const { date, value } of csv('fx/data/rates/IDR.csv')) {
-    months.set(date.slice(0, 7), Number(value));
-  }
+  const days = csv('fx/data/rates/IDR.csv');
+  const months = new Map(days.map(({ date, value }) => [date.slice(0, 7), Number(value)]));
 
   save('fx', {
+    last: days.at(-1).date,
     rates: [...months].filter(([month]) => month >= '1970').map(([month, value]) => [month, round(value)]),
   });
 }
@@ -272,9 +281,19 @@ mkdirSync(OUT, { recursive: true });
     KZ: [67, 49],
     ID: [115, -3],
   };
-  const place = ({ code, capitals: [{ lon, lat }] }) => MIDDLE[code] ?? [lon, lat];
+  // These have people and land, but no capital in the data.
+  const NO_CAPITAL = {
+    BQ: [-68.3, 12.2],
+    EH: [-13.2, 24.2],
+    HK: [114.2, 22.3],
+    MO: [113.5, 22.2],
+    SJ: [15.6, 78.2],
+    TK: [-171.8, -9.2],
+  };
+  const place = ({ code, capitals: [capital] }) =>
+    MIDDLE[code] ?? NO_CAPITAL[code] ?? (capital && [capital.lon, capital.lat]);
   const countries = json('country-flag-emoji-json/data/countries.json')
-    .filter(({ population, area, capitals }) => population?.value && area && capitals.length)
+    .filter((country) => country.population?.value && country.area && place(country))
     .map((country) => ({
       code: country.code,
       x: 600 + (place(country)[0] - 10) * 3.05,
@@ -291,9 +310,20 @@ mkdirSync(OUT, { recursive: true });
       r: Math.max(1.6, Math.sqrt(((sizes[kind] / all) * SPACE) / Math.PI)),
     }));
 
-    // Pushes the circles apart until none lies on another, while each one is pulled to its own place.
-    for (let round_ = 0; round_ < 900; round_ += 1) {
-      const pull = 0.02 * (1 - round_ / 900);
+    const isClear = () =>
+      circles.every((a, index) =>
+        circles
+          .slice(index + 1)
+          .every((b) => Math.hypot(round(b.x, 1) - round(a.x, 1), round(b.y, 1) - round(a.y, 1)) >= a.r + b.r + 0.5),
+      );
+
+    // Pushes the circles apart, while each one is pulled to its own place. At the end only the push is left.
+    for (let turn = 0; turn < 900 || !isClear(); turn += 1) {
+      const pull = Math.max(0, 0.02 * (1 - turn / 900));
+
+      if (turn > 6000) {
+        throw new Error('The circles of the countries do not fit');
+      }
 
       for (const circle of circles) {
         circle.x += (circle.home[0] - circle.x) * pull;

@@ -1,13 +1,13 @@
 // The opening line of the Quran in three of the scripts.
 import amiri from './assets/amiri-verse.woff2?url';
-import scheherazade from './assets/scheherazade-verse.woff2?url';
+import naskh from './assets/naskh-verse.woff2?url';
 import { COLORS, fontOf, title, turn, write } from './pen.js';
 
 const WORDS = { en: ['15 scripts,', '130 translations.'], id: ['15 tulisan,', '130 terjemahan.'] };
 const VERSES = [
-  ['Uthmani', 'Amiri Verse', 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'],
-  ['Kemenag', 'Scheherazade Verse', 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'],
-  ['Simple', 'Scheherazade Verse', 'بسم الله الرحمن الرحيم'],
+  ['Uthmani', 'Amiri Verse', 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'],
+  ['Mushaf Standar Indonesia', 'Naskh Verse', 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'],
+  ['Imlaei unvocalised', 'Naskh Verse', 'بسم الله الرحمن الرحيم'],
 ];
 const LANGUAGES = [
   'English',
@@ -38,7 +38,7 @@ export default {
   seconds: SECONDS,
   fonts: [
     ['Amiri Verse', amiri],
-    ['Scheherazade Verse', scheherazade],
+    ['Naskh Verse', naskh],
   ],
   draw(pen, time, { locale }) {
     pen.strokeStyle = '#2a2f6b';

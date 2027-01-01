@@ -1,14 +1,16 @@
-// What a hundred rupiah of a local government pays for.
+// What a hundred rupiah of the cities and regencies pays for, all of them together.
 import data from './data/apbd.json';
 import { between, COLORS, ease, leaf, turn, write } from './pen.js';
 
 const WORDS = {
   en: {
     of: 'of every Rp 100',
+    who: ['Together, in the cities', 'and regencies of Indonesia'],
     pays: [['pays the staff'], ['buys goods', 'and services'], ['is invested'], ['is aid, grants', 'and the rest']],
   },
   id: {
     of: 'dari setiap Rp 100',
+    who: ['Gabungan semua', 'kabupaten dan kota'],
     pays: [
       ['untuk pegawai'],
       ['untuk barang', 'dan jasa'],
@@ -48,6 +50,8 @@ export default {
     const small = { size: 54, weight: 700, color: COLORS.ink, tight: 0.025, fit: 450 };
     write(pen, WORDS[locale].of, 60, 290, small);
     WORDS[locale].pays[shown].forEach((line, index) => write(pen, line, 60, 356 + index * 66, { ...small, alpha }));
-    write(pen, String(data.year), 60, 678, { ...small, color: COLORS.brick });
+    const note = { ...small, size: 34, color: COLORS.brick };
+    WORDS[locale].who.forEach((line, index) => write(pen, line, 60, 596 + index * 42, note));
+    write(pen, String(data.year), 60, 680, note);
   },
 };

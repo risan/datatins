@@ -43,6 +43,10 @@ export function fontOf(size, weight = 800, family = SANS) {
   return `${weight} ${size}px ${family}`;
 }
 
+/** A day or a month of the data, such as 2026-12-31 or 2026-11, in the words of the reader. */
+export const dateOf = (date, locale, options = { month: 'long', year: 'numeric' }) =>
+  new Date(date).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', { ...options, timeZone: 'UTC' });
+
 /** Loads the two fonts of the covers, which a canvas does not do by itself. */
 export const loadFonts = () =>
   Promise.all([document.fonts.load(fontOf(100), 'A'), document.fonts.load(fontOf(40, 400, MONO), 'A')]);
@@ -104,7 +108,7 @@ export function leaf(pen, x, y, width, height, radius = Math.min(width, height) 
   pen.closePath();
 }
 
-/** Shapes from a data file as one path for each, in degrees with north up. */
+/** Shapes from a data file as one path for each, in degrees with north up. Fill them with "evenodd": some have holes. */
 export function paths({ unit, shapes }) {
   return shapes.map(([code, rings]) => {
     const path = new Path2D();

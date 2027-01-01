@@ -3,6 +3,7 @@ import '@fontsource-variable/schibsted-grotesk';
 import '@fontsource/fragment-mono/400.css';
 import '../styles/global.css';
 import mainFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+import { CREDITS } from '../lib/credits.js';
 import { LANGUAGE_NAMES, LOCALES, pathOf, WORDS } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
 import HeaderButtons from '../components/HeaderButtons.vue';
@@ -117,7 +118,19 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebSite', n
     <footer class="border-t border-rule text-[.8125rem] leading-relaxed text-muted">
       <div class="wrap grid gap-x-12 gap-y-2 py-6 md:grid-cols-2">
         <p>{words.footer}</p>
-        <p>{words.credits}</p>
+        <p class="[&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-ink">
+          {words.credits}
+          {
+            CREDITS.map(({ what, by }) => (
+              <Fragment>
+                {what[locale]}:{' '}
+                {by.map(([name, href, licence], index) => (
+                  <Fragment>{index > 0 && ', '}<a href={href}>{name}</a>{licence && ` (${licence})`}</Fragment>
+                ))}.{' '}
+              </Fragment>
+            ))
+          }
+        </p>
       </div>
     </footer>
   </body>

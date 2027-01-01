@@ -1,8 +1,8 @@
 // The price of one US dollar in rupiah since 1970.
 import data from './data/fx.json';
-import { between, COLORS, ease, leaf, numberOf, write } from './pen.js';
+import { between, COLORS, dateOf, ease, leaf, numberOf, write } from './pen.js';
 
-const WORDS = { en: ['One dollar was', 'One dollar is'], id: ['Satu dolar dulu', 'Satu dolar kini'] };
+const WORDS = { en: ['One dollar was', 'One dollar on'], id: ['Satu dolar dulu', 'Satu dolar per'] };
 const START = 2.2;
 const END = 11.4;
 const { rates } = data;
@@ -32,7 +32,9 @@ export default {
       }
     });
 
-    write(pen, WORDS[locale][last ? 1 : 0], 60, 104, { size: 54, weight: 700, color: COLORS.ink, tight: 0.025 });
+    const [before, on] = WORDS[locale];
+    const day = dateOf(data.last, locale, { day: 'numeric', month: 'long' });
+    write(pen, last ? `${on} ${day}` : before, 60, 104, { size: 54, weight: 700, color: COLORS.ink, tight: 0.025 });
     write(pen, `Rp ${numberOf(rate, locale)}`, 56, 232, { size: 138, color: COLORS.ink });
     write(pen, month.slice(0, 4), 1140, 138, { color: COLORS.brick, align: 'right', tight: 0.03 });
   },

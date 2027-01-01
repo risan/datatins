@@ -18,8 +18,7 @@ export const WORDS = {
     },
     footer: 'Every site names the sources of its data. The pictures are drawn from the same data.',
     code: 'Source code',
-    credits:
-      'In the pictures: borders by Dukcapil; earthquakes by USGS; schools by Kemendikdasmen, Kementerian Agama and © OpenStreetMap contributors; food prices by SP2KP; budgets by DJPK; share prices by IDX; exchange rates by BIS; countries by GeoNames and the World Bank. Quran text: Tanzil (CC BY 3.0) and Kementerian Agama RI.',
+    credits: 'Sources of the pictures.',
     missing: 'This page does not exist',
     back: 'Go to the start page',
   },
@@ -39,8 +38,7 @@ export const WORDS = {
     },
     footer: 'Setiap situs menyebut sumber datanya. Gambarnya dibuat dari data yang sama.',
     code: 'Kode sumber',
-    credits:
-      'Di dalam gambar: batas wilayah dari Dukcapil; gempa dari USGS; sekolah dari Kemendikdasmen, Kementerian Agama, dan © kontributor OpenStreetMap; harga pangan dari SP2KP; anggaran dari DJPK; harga saham dari IDX; kurs dari BIS; negara dari GeoNames dan Bank Dunia. Teks Quran: Tanzil (CC BY 3.0) dan Kementerian Agama RI.',
+    credits: 'Sumber gambar.',
     missing: 'Halaman ini tidak ada',
     back: 'Ke halaman awal',
   },

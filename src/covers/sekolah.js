@@ -20,7 +20,6 @@ export default {
   draw(pen, time, { locale }) {
     const { now, next, part } = turn(time, data.counts.length, HOLD, 0.9);
     const shown = part < 0.5 ? now : next;
-    const count = mix(data.counts[now], data.counts[next], part);
 
     pen.fillStyle = COLORS.indigo;
     pen.beginPath();
@@ -35,7 +34,8 @@ export default {
     }
 
     pen.fill();
-    title(pen, [numberOf(count, locale), ''], COLORS.ink);
-    title(pen, ['', WORDS[locale][shown]], COLORS.ink, { alpha: Math.abs(part - 0.5) * 2 });
+    title(pen, [numberOf(data.counts[shown], locale), WORDS[locale][shown]], COLORS.ink, {
+      alpha: Math.abs(part - 0.5) * 2,
+    });
   },
 };

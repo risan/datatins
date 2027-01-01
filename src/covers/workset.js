@@ -2,12 +2,21 @@
 import { between, COLORS, ease, leaf, mix, numberOf, title, write } from './pen.js';
 
 const WORDS = {
-  en: { unit: 'exercises', gear: ['Floor', 'Dumbbells', 'Bench', 'Chair', 'Pull-up bar'] },
-  id: { unit: 'latihan', gear: ['Lantai', 'Dumbel', 'Bangku', 'Kursi', 'Palang'] },
+  en: { unit: 'exercises', gear: ['No equipment', 'Dumbbells', 'Bench', 'Household items', 'Pull-up bar'] },
+  id: { unit: 'latihan', gear: ['Tanpa alat', 'Dumbel', 'Bangku', 'Barang di rumah', 'Palang'] },
 };
-// From the site: what you can do with the floor, then with one more thing each time.
+// From the site: what you can do without equipment, then with one more thing each time.
 const COUNTS = [183, 327, 435, 550, 591];
-const MOMENTS = [0, 3.8, 5.6, 7.4, 9.2];
+// When each count starts. The cover opens with all things, and goes back to none.
+const STEPS = [
+  [0, 4],
+  [1.8, 0],
+  [3.8, 1],
+  [5.6, 2],
+  [7.4, 3],
+  [9.2, 4],
+];
+const CHANGE = 0.35;
 const SECONDS = 12;
 const poses = Object.values(
   import.meta.glob('./assets/burpee-*.webp', { eager: true, query: '?url', import: 'default' }),
@@ -18,14 +27,13 @@ export default {
   images: poses,
   draw(pen, time, { locale, images }) {
     const words = WORDS[locale];
-    // Starts with everything, goes back to the floor, then adds one thing after the other.
-    const reset = ease(between(time, 1.6, 2.4));
-    let count = COUNTS[0];
-
-    MOMENTS.slice(1).forEach((moment, index) => {
-      count +=
-        (COUNTS[index + 1] - COUNTS[index]) * (time < 2.4 ? 1 - reset : ease(between(time, moment, moment + 0.7)));
-    });
+    const at = STEPS.findLastIndex(([moment]) => moment <= time);
+    const [moment, step] = STEPS[at];
+    const before = STEPS[Math.max(0, at - 1)][1];
+    const until = STEPS[at + 1]?.[0] ?? Infinity;
+    // The count leaves before the change, so each count that you see belongs to the things that are on.
+    const alpha = Math.min(at ? between(time, moment, moment + CHANGE) : 1, 1 - between(time, until - CHANGE, until));
+    const part = ease(between(time, moment, moment + CHANGE));
 
     const beat = ((time / SECONDS) * 3 * images.length) % images.length;
     const now = Math.floor(beat);
@@ -43,11 +51,12 @@ export default {
     }
 
     pen.restore();
-    title(pen, [numberOf(count, locale), words.unit], COLORS.ink);
+    title(pen, [numberOf(COUNTS[step], locale), ''], COLORS.ink, { alpha });
+    title(pen, ['', words.unit], COLORS.ink);
 
-    let [x, y] = [60, 430];
+    let [x, y] = [60, 344];
     words.gear.forEach((name, index) => {
-      const on = index === 0 ? 1 : time < 2.4 ? 1 - reset : ease(between(time, MOMENTS[index], MOMENTS[index] + 0.4));
+      const on = mix(index <= before ? 1 : 0, index <= step ? 1 : 0, part);
       const text = { size: 42, weight: 700, tight: 0.02 };
       const width = write(pen, name, -4000, 0, text) + 52;
 

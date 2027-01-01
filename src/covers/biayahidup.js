@@ -1,6 +1,6 @@
 // One receipt with the same five things, in four cities.
 import data from './data/biayahidup.json';
-import { COLORS, MONO, mix, numberOf, title, turn, write } from './pen.js';
+import { COLORS, dateOf, MONO, numberOf, title, turn, write } from './pen.js';
 
 const WORDS = {
   en: {
@@ -21,13 +21,14 @@ export default {
   draw(pen, time, { locale }) {
     const { now, next, part } = turn(time, data.cities.length, HOLD, 0.9);
     const words = WORDS[locale];
-    const city = data.cities[part < 0.5 ? now : next][0];
-    const change = 1 - Math.sin(part * Math.PI);
-    const between = (values) => mix(values[now], values[next], part);
+    // The names and the prices of a city always change together.
+    const shown = part < 0.5 ? now : next;
+    const [city, ...prices] = data.cities[shown];
+    const alpha = Math.abs(part - 0.5) * 2;
 
     title(pen, words.title, COLORS.ink, { fit: 560 });
-    write(pen, city, 60, 580, { size: 54, weight: 700, color: COLORS.brick, alpha: change, tight: 0.025 });
-    write(pen, `Rp ${numberOf(between(totals), locale)}`, 56, 684, { size: 104, color: COLORS.brick, fit: 590 });
+    write(pen, city, 60, 580, { size: 54, weight: 700, color: COLORS.brick, alpha, tight: 0.025 });
+    write(pen, `Rp ${numberOf(totals[shown], locale)}`, 56, 684, { size: 104, color: COLORS.brick, alpha, fit: 590 });
 
     pen.save();
     pen.translate(901, 400);
@@ -48,7 +49,8 @@ export default {
 
     const line = (text, x, y, options) =>
       write(pen, text, x, y, { size: 33, weight: 400, family: MONO, color: COLORS.ink, tight: 0.02, ...options });
-    line(city, 901, 152, { size: 42, align: 'center', alpha: change });
+    line(city, 901, 132, { size: 42, align: 'center', alpha });
+    line(dateOf(data.month, locale), 901, 172, { size: 26, align: 'center' });
     pen.strokeStyle = COLORS.ink;
     pen.lineWidth = 3;
     pen.setLineDash([10, 9]);
@@ -63,10 +65,10 @@ export default {
     words.items.forEach((item, index) => {
       const y = 262 + index * 70;
       line(item, LEFT + 30, y);
-      line(numberOf(between(data.cities.map((row) => row[index + 1])), locale), RIGHT - 30, y, { align: 'right' });
+      line(numberOf(prices[index], locale), RIGHT - 30, y, { align: 'right', alpha });
     });
     line('Total', LEFT + 30, 656);
-    line(numberOf(between(totals), locale), RIGHT - 30, 656, { align: 'right' });
+    line(numberOf(totals[shown], locale), RIGHT - 30, 656, { align: 'right', alpha });
     pen.restore();
   },
 };

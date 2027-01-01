@@ -53,4 +53,4 @@ Cloudflare builds and deploys every push to `main` with `npm run build` and `npm
 
 ## Sources
 
-The borders in the pictures are from the [Dukcapil map service](https://gis.dukcapil.kemendagri.go.id/), and the school positions that are not from the ministries are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Quran text: [Tanzil](https://tanzil.net/) (CC BY 3.0) and Kementerian Agama RI. Typefaces of the verse: Amiri and Scheherazade New (SIL Open Font License, in `src/covers/assets/`). The footer of the page names the other sources. Each site names the sources of its data.
+`src/lib/credits.js` has the source of each picture, and the footer of the page shows them. Each site names the sources of its data. The two fonts of the verse are small copies of Amiri and Scheherazade New with other names, as their license asks; the SIL Open Font License of both is in `public/licenses/`.

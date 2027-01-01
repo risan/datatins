@@ -70,7 +70,7 @@ export default {
 
       for (const [code, path] of shapes) {
         pen.fillStyle = target(code) ? COLORS.apricot : toneOf(code);
-        pen.fill(path);
+        pen.fill(path, 'evenodd');
         pen.stroke(path);
       }
 

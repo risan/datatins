@@ -20,8 +20,8 @@ export const GROUPS = [
           id: 'Seluruh Indonesia di satu peta, dari provinsi sampai desa.',
         },
         text: {
-          en: 'Every region has its official code, postal code, population and area. Click your way down from Sumatra to a single village, or search for a name. All of it is also a free file and a free API.',
-          id: 'Setiap wilayah punya kode resmi, kode pos, jumlah penduduk, dan luas. Klik dari Sumatra sampai ke satu desa, atau cari namanya. Semuanya juga tersedia sebagai berkas dan API gratis.',
+          en: 'Each region has its official code, and most have their population, area and postal codes. Click your way down from Sumatra to a single village, or search for a name. All of it is also a free file and a free API.',
+          id: 'Setiap wilayah punya kode resmi, dan hampir semua punya jumlah penduduk, luas, dan kode pos. Klik dari Sumatra sampai ke satu desa, atau cari namanya. Semuanya juga tersedia sebagai berkas dan API gratis.',
         },
       },
       {
@@ -48,12 +48,12 @@ export const GROUPS = [
         name: 'Sekolah',
         paths: { en: '/en/', id: '/' },
         lead: {
-          en: 'Every school in Indonesia, and how full it is.',
-          id: 'Semua sekolah di Indonesia, dan seberapa penuh.',
+          en: 'Every school in Indonesia, on one map.',
+          id: 'Semua sekolah di Indonesia, di satu peta.',
         },
         text: {
-          en: 'Almost 558,000 schools, from preschool to senior high school. Find the ones near you on a map, and compare their students, teachers, classes and accreditation.',
-          id: 'Hampir 558.000 sekolah, dari PAUD sampai SMA. Cari yang dekat di peta, lalu bandingkan jumlah siswa, guru, kelas, dan akreditasinya.',
+          en: 'Almost 558,000 schools, from preschool to senior high school. Find the ones near you, see their accreditation, and compare how many students and teachers they have. Not every school reports these numbers.',
+          id: 'Hampir 558.000 sekolah, dari PAUD sampai SMA. Cari yang dekat, lihat akreditasinya, lalu bandingkan jumlah siswa dan gurunya. Tidak semua sekolah melaporkan angka ini.',
         },
       },
       {
@@ -103,8 +103,8 @@ export const GROUPS = [
         paths: { en: '/en/', id: '/' },
         lead: { en: 'Every Indonesian stock in one table.', id: 'Semua saham Indonesia dalam satu tabel.' },
         text: {
-          en: 'Sort and filter the whole stock exchange. Each stock has its own page with prices, dividends, financial reports and owners, and you can put a few of them side by side.',
-          id: 'Urutkan dan saring seluruh isi bursa. Setiap saham punya halaman sendiri dengan harga, dividen, laporan keuangan, dan pemiliknya, dan beberapa saham bisa dibandingkan.',
+          en: 'Sort and filter the whole stock exchange. Each stock has its own page with its prices and, where there are any, its dividends, financial reports and largest owners. You can put a few stocks side by side.',
+          id: 'Urutkan dan saring seluruh isi bursa. Setiap saham punya halaman sendiri dengan harga serta, kalau ada, dividen, laporan keuangan, dan pemilik terbesarnya. Beberapa saham juga bisa dibandingkan.',
         },
       },
       {
@@ -115,12 +115,12 @@ export const GROUPS = [
         name: 'Reksadana ID',
         paths: { en: '/en/', id: '/' },
         lead: {
-          en: 'Every Indonesian mutual fund, with its real costs.',
-          id: 'Semua reksa dana Indonesia, dengan biaya aslinya.',
+          en: 'Every Indonesian mutual fund in one table.',
+          id: 'Semua reksa dana Indonesia dalam satu tabel.',
         },
         text: {
-          en: 'The funds of five different sources, together at last. Compare their returns, size, costs and worst falls, with gold, a bank deposit or the stock index next to them.',
-          id: 'Reksa dana dari lima sumber, akhirnya jadi satu. Bandingkan imbal hasil, dana kelolaan, biaya, dan penurunan terdalamnya, bersama emas, deposito, atau IHSG.',
+          en: 'The funds of five different sources, together at last. Compare their returns, size and worst falls, and the costs that they publish, with gold, a bank deposit or the stock index next to them.',
+          id: 'Reksa dana dari lima sumber, akhirnya jadi satu. Bandingkan imbal hasil, dana kelolaan, penurunan terdalam, dan biaya yang diumumkan, bersama emas, deposito, atau IHSG.',
         },
       },
       {
@@ -151,8 +151,8 @@ export const GROUPS = [
         paths: { en: '/', id: '/id/' },
         lead: { en: 'Every country, with its flag and its facts.', id: 'Semua negara, dengan bendera dan faktanya.' },
         text: {
-          en: 'The capital, people, area, currency and leaders of 250 countries and territories. Colour the world map by population or density, and take the flags with you as SVG or emoji.',
-          id: 'Ibu kota, penduduk, luas, mata uang, dan pemimpin 250 negara dan wilayah. Warnai peta dunia menurut jumlah atau kepadatan penduduk, dan ambil benderanya sebagai SVG atau emoji.',
+          en: 'Look up the capital, people, currency or leader of 250 countries and territories. Colour the world map by population or density, and take the flags with you as SVG or emoji.',
+          id: 'Cari ibu kota, penduduk, mata uang, atau pemimpin dari 250 negara dan wilayah. Warnai peta dunia menurut jumlah atau kepadatan penduduk, dan ambil benderanya sebagai SVG atau emoji.',
         },
       },
       {

@@ -46,10 +46,12 @@ async function expectStill(cover) {
 }
 
 async function expectMoving(cover) {
+  await expect.poll(() => timeOf(cover)).toBeGreaterThanOrEqual(0);
   const before = await timeOf(cover);
   await expect.poll(() => timeOf(cover)).not.toBe(before);
-  expect(await timeOf(cover)).toBeGreaterThan(0);
 }
+
+const pictureOf = (cover) => cover.evaluate((canvas) => canvas.toDataURL());
 
 for (const [path, language, width] of [
   ['/', 'en', 1440],
@@ -90,6 +92,8 @@ for (const [path, language, width] of [
         return new Set(new Uint32Array(data.buffer)).size;
       });
       expect(colors).toBeGreaterThan(20);
+      const picture = await pictureOf(cover);
+      await expect.poll(() => pictureOf(cover)).not.toBe(picture);
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -163,16 +167,122 @@ test('the covers stop in a hidden tab', async ({ page }) => {
   await expectMoving(cover);
 });
 
-test('a cover that cannot load leaves its logo, and does not stop the others', async ({ page }) => {
+test('a cover behind the header does not move', async ({ page }) => {
+  await page.goto('/');
+  const cover = page.locator('main canvas').first();
+  await cover.scrollIntoViewIfNeeded();
+  await expectMoving(cover);
+  // The last 40 pixels of the cover are on the screen, all of them under the header.
+  await cover.evaluate((canvas) => scrollTo(0, scrollY + canvas.getBoundingClientRect().bottom - 40));
+  await page.waitForTimeout(200);
+  await expectStill(cover);
+});
+
+test('only the newest sight of a cover counts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(callback, options) {
+        super(callback, options);
+        this.tell = callback;
+      }
+
+      observe(element) {
+        super.observe(element);
+
+        if (element === document.querySelector('main canvas')) {
+          window.see = (...ratios) => this.tell(ratios.map((ratio) => ({ intersectionRatio: ratio })));
+        }
+      }
+    };
+  });
+  await page.goto('/');
+  const cover = page.locator('main canvas').first();
+  await cover.scrollIntoViewIfNeeded();
+  await expectMoving(cover);
+  await page.evaluate(() => window.see(0));
+  await expectStill(cover);
+  await page.evaluate(() => window.see(1, 0));
+  await expectStill(cover);
+  await page.evaluate(() => window.see(0, 1));
+  await expectMoving(cover);
+});
+
+// The width of a cover is then 300 pixels, which is also the width of a canvas that nobody has set.
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`covers of 300 pixels are drawn, with motion: ${reducedMotion}`, async ({ browser }) => {
+    const page = await browser.newPage({ reducedMotion, viewport: { width: 340, height: 800 }, deviceScaleFactor: 1 });
+    await page.goto('/');
+
+    for (const index of [0, 3]) {
+      const cover = page.locator('main canvas').nth(index);
+      await cover.scrollIntoViewIfNeeded();
+      await expect(cover).toHaveCSS('opacity', '1');
+      expect(await cover.evaluate((canvas) => [canvas.width, canvas.height])).toEqual([300, 188]);
+    }
+
+    await page.close();
+  });
+}
+
+const FAILURES = {
+  'its script does not load': (page) => page.route(/wilayah\.[\w-]+\.js/, (route) => route.abort()),
+  'there is no canvas to draw on': (page) =>
+    page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(...values) {
+        return this === document.querySelector('main canvas') ? null : real.apply(this, values);
+      };
+    }),
+  'it breaks while it plays': (page) =>
+    page.addInitScript(() => {
+      const real = CanvasRenderingContext2D.prototype.fillRect;
+      CanvasRenderingContext2D.prototype.fillRect = function fillRect(...values) {
+        if (this.canvas === document.querySelector('main canvas') && this.canvas.dataset.time > 0.5) {
+          throw new Error('broken');
+        }
+
+        return real.apply(this, values);
+      };
+    }),
+};
+
+for (const [reason, arrange] of Object.entries(FAILURES)) {
+  test(`a cover leaves its logo and does not stop the others when ${reason}`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await arrange(page);
+    await page.setViewportSize({ width: 1440, height: 1400 });
+    await page.goto('/');
+    const [first, second] = [page.locator('main canvas').first(), page.locator('main canvas').nth(1)];
+    await first.scrollIntoViewIfNeeded();
+    await expectMoving(second);
+
+    if (reason === 'it breaks while it plays') {
+      await expect.poll(() => timeOf(first)).toBeGreaterThan(0.5);
+    }
+
+    await expect(first).toHaveCSS('opacity', '0');
+    await expect(
+      first.locator('xpath=ancestor::a[1]|ancestor::*[.//*[name()="svg"]][1]').locator('svg').first(),
+    ).toBeVisible();
+    await expectMoving(second);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a picture of Workset that does not load stops only Workset', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.route(/wilayah\.[\w-]+\.js/, (route) => route.abort());
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route(/burpee-3\.[\w-]+\.webp/, (route) => route.abort());
+  await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto('/');
-  const [first, second] = [page.locator('main canvas').first(), page.locator('main canvas').nth(1)];
-  await second.scrollIntoViewIfNeeded();
-  await expectMoving(second);
-  await expect(first).toHaveCSS('opacity', '0');
+  const workset = page.locator('main canvas').last();
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().includes('burpee-3'));
+  await workset.scrollIntoViewIfNeeded();
+  await failed;
+  await expectMoving(page.locator('main canvas').nth(SITES.length - 2));
+  await expect(workset).toHaveCSS('opacity', '0');
   expect(errors).toEqual([]);
 });
 

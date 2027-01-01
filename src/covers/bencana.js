@@ -32,9 +32,11 @@ function createPast() {
   const sheet = document.createElement('canvas');
   const pen = sheet.getContext('2d');
   let drawn = 0;
+  let size = 0;
 
   return (count, width) => {
-    if (sheet.width !== width || count < drawn) {
+    if (size !== width || count < drawn) {
+      size = width;
       sheet.width = width;
       sheet.height = Math.round((width * 750) / 1200);
       pen.scale(width / 1200, width / 1200);
@@ -64,7 +66,7 @@ export default {
     pen.fillStyle = '#2b3069';
 
     for (const [, path] of land) {
-      pen.fill(path);
+      pen.fill(path, 'evenodd');
     }
 
     pen.restore();
