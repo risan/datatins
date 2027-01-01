@@ -4,12 +4,12 @@ import { mosaic } from './mosaic.js';
 import { numberOf } from './pen.js';
 
 const WORDS = {
-  en: ['schools', 'primary schools', 'junior high schools', 'senior high schools'],
-  id: ['sekolah', 'sekolah dasar', 'SMP sederajat', 'SMA sederajat'],
+  en: { lines: ['schools', 'primary schools', 'junior high schools', 'senior high schools'], map: 'on this map' },
+  id: { lines: ['sekolah', 'sekolah dasar', 'SMP sederajat', 'SMA sederajat'], map: 'di peta ini' },
 };
 
 export default mosaic(data, (frame, locale) => [
   numberOf(frame.count, locale),
-  WORDS[locale][data.frames.indexOf(frame)],
-  data.year,
+  WORDS[locale].lines[data.frames.indexOf(frame)],
+  `${numberOf(frame.onMap, locale)} ${WORDS[locale].map}`,
 ]);

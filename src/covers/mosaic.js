@@ -7,8 +7,12 @@ export const ROWS = 21;
 
 const PITCH = 20;
 const [LEFT, TOP] = [60, 292];
-const HOLD = 3.4;
-const CHANGE = 1.3;
+// The seconds of a frame: first it stands still. Then its title goes, the leaves change, and the next title comes, so a
+// title is never above another picture.
+const STILL = 2.1;
+const FADE = 0.25;
+const CHANGE = 1.2;
+const FRAME = STILL + FADE + CHANGE + FADE;
 // The leaves without a value.
 const SMALL = 0.2;
 const TONES = { empty: 'dim', leaf: 'leaf', strong: 'strong' };
@@ -58,11 +62,13 @@ export function mosaic(data, wordsOf) {
   const count = frames.length;
 
   return {
-    seconds: HOLD * count,
+    seconds: FRAME * count,
     draw(pen, time, { locale, look }) {
-      const now = Math.floor(time / HOLD) % count;
+      const position = time / FRAME;
+      const now = Math.floor(position) % count;
       const next = (now + 1) % count;
-      const part = between(time % HOLD, HOLD - CHANGE, HOLD);
+      const seconds = (position % 1) * FRAME;
+      const part = between(seconds, STILL + FADE, FRAME - FADE);
       const paths = { dim: new Path2D(), leaf: new Path2D(), strong: new Path2D() };
 
       frames[now].forEach((from, index) => {
@@ -84,8 +90,9 @@ export function mosaic(data, wordsOf) {
         pen.fill(path);
       }
 
-      const [first, second, note] = wordsOf(data.frames[part < 0.5 ? now : next], locale, data);
-      const alpha = Math.abs(part - 0.5) * 2;
+      const isBefore = seconds < STILL + FADE;
+      const [first, second, note] = wordsOf(data.frames[isBefore ? now : next], locale, data);
+      const alpha = isBefore ? 1 - between(seconds, STILL, STILL + FADE) : between(seconds, FRAME - FADE, FRAME);
       write(pen, first, 60, 138, { color: look.words, alpha });
       write(pen, second, 60, 240, { color: look.words, alpha });
       write(pen, note, 1140, 138, { size: 40, weight: 700, tight: 0.02, color: look.strong, align: 'right', alpha });

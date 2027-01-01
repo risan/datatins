@@ -4,8 +4,8 @@ import { mosaic } from './mosaic.js';
 import { numberOf } from './pen.js';
 
 const WORDS = {
-  en: { unit: 'exercises', gear: ['no equipment', '+ dumbbells', '+ a bench', '+ chair, pull-up bar'] },
-  id: { unit: 'latihan', gear: ['tanpa alat', '+ dumbel', '+ bangku', '+ kursi, palang'] },
+  en: { unit: 'exercises', gear: ['no equipment', '+ dumbbells', '+ a bench', '+ household items', '+ a pull-up bar'] },
+  id: { unit: 'latihan', gear: ['tanpa alat', '+ dumbel', '+ bangku', '+ barang rumah', '+ palang pull-up'] },
 };
 
 export default mosaic(data, (frame, locale) => [

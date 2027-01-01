@@ -23,7 +23,13 @@ export const CREDITS = [
     ],
   },
   { what: { en: 'Budgets', id: 'Anggaran' }, by: [['DJPK', 'https://djpk.kemenkeu.go.id/']] },
-  { what: { en: 'Share prices', id: 'Harga saham' }, by: [['IDX', 'https://www.idx.co.id/']] },
+  {
+    what: { en: 'Share prices', id: 'Harga saham' },
+    by: [
+      ['IDX', 'https://www.idx.co.id/'],
+      ['Yahoo Finance', 'https://finance.yahoo.com/'],
+    ],
+  },
   {
     what: { en: 'Funds', id: 'Reksa dana' },
     by: [
@@ -49,6 +55,8 @@ export const CREDITS = [
       ['Natural Earth', 'https://www.naturalearthdata.com/'],
     ],
   },
+  { what: { en: 'Quran', id: 'Quran' }, by: [['Quran JSON', 'https://quran.datatins.com/']] },
+  { what: { en: 'Push-up', id: 'Push-up' }, by: [['Workset', 'https://workset.datatins.com/']] },
   {
     what: { en: 'Exercises', id: 'Latihan' },
     by: [['Hasan Emir Yıldırım', 'https://github.com/hasaneyldrm/exercises-dataset', 'MIT']],

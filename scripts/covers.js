@@ -133,7 +133,10 @@ const spot = (column, row) => row * COLUMNS + column;
 const INDONESIA = { left: 94.9, top: 6.3, step: 46.2 / COLUMNS };
 const REGENCIES = regionsOf(shapes(json('wilayah-id/data/borders/regencies.json')), INDONESIA, 2);
 
-/** Indonesia with a value for each region: a larger leaf is a higher value, and the highest tenth is strong. */
+/**
+ * Indonesia with a value for each region: a larger leaf is a higher value, and the highest tenth is strong. A region
+ * without a value has the smallest leaf, which no value has.
+ */
 function valueMap(values) {
   const sorted = values
     .values()
@@ -143,14 +146,30 @@ function valueMap(values) {
   return field((column, row) => {
     const code = REGENCIES[spot(column, row)];
 
-    if (!code) {
-      return '.';
+    if (!values.has(code)) {
+      return code ? 'a' : '.';
     }
 
-    const rank = values.has(code) ? sorted.indexOf(values.get(code)) / sorted.length : 0;
+    const rank = sorted.indexOf(values.get(code)) / sorted.length;
 
-    return leaf(0.2 + rank * 0.75, rank >= 0.9);
+    return leaf(0.25 + rank * 0.7, rank >= 0.9);
   });
+}
+
+/** How many of the places each leaf of the map of Indonesia has. */
+function countsOf(places) {
+  const numbers = Array(COLUMNS * ROWS).fill(0);
+
+  for (const { lat, lng } of places.filter((place) => place.lat)) {
+    const column = Math.floor((lng - INDONESIA.left) / INDONESIA.step);
+    const row = Math.floor((INDONESIA.top - lat) / INDONESIA.step);
+
+    if (column >= 0 && column < COLUMNS && row >= 0 && row < ROWS) {
+      numbers[spot(column, row)] += 1;
+    }
+  }
+
+  return numbers;
 }
 
 /** Bars of leaves, one for each column. A value of 1 is as high as the field. */
@@ -162,8 +181,11 @@ mkdirSync(OUT, { recursive: true });
 {
   // Each frame is the strong part of the one before: a province, a city, a district and a village.
   const PATH = ['32', '32.73', '32.73.02', '32.73.02.1004'];
+  // The regions of the whole country, and then those of each region of the path.
   const counts = ['provinces', 'regencies', 'districts', 'villages'].map(
-    (name) => csv(`wilayah-id/data/${name}.csv`).length,
+    (name, level) =>
+      csv(`wilayah-id/data/${name}.csv`).filter(({ code }) => level === 0 || code.startsWith(`${PATH[level - 1]}.`))
+        .length,
   );
   const villages = shapes(json('wilayah-id/data/borders/32.73.json'));
   const cut = (codes, parts) => codes.map((code) => code && code.split('.').slice(0, parts).join('.'));
@@ -241,25 +263,16 @@ mkdirSync(OUT, { recursive: true });
   ];
   const schools = readdirSync(join(REPOS, 'sekolah/data/schools')).flatMap((file) => csv('sekolah/data/schools', file));
 
-  // The semester of the numbers: 20261 is the first one of 2026/2027.
-  const from = Number(String(json('sekolah/data/about.json').semester).slice(0, 4));
-
   save('sekolah', {
-    year: `${from}/${from + 1}`,
     frames: [null, ...LEVELS].map((types) => {
       const shown = schools.filter(({ type }) => !types || types.includes(type));
-      const numbers = Array(COLUMNS * ROWS).fill(0);
-
-      for (const { lat, lng } of shown.filter(({ lat }) => lat)) {
-        const column = Math.floor((lng - INDONESIA.left) / INDONESIA.step);
-        numbers[spot(column, Math.floor((INDONESIA.top - lat) / INDONESIA.step))] += 1;
-      }
-
+      const numbers = countsOf(shown);
       const sorted = numbers.filter(Boolean).toSorted((a, b) => a - b);
       const many = sorted[Math.floor(sorted.length * 0.9)];
 
       return {
         count: shown.length,
+        onMap: sum(numbers),
         cells: field((column, row) => {
           const number = numbers[spot(column, row)];
 
@@ -277,22 +290,12 @@ mkdirSync(OUT, { recursive: true });
     since: Math.min(...quakes.map(({ time }) => Number(time.slice(0, 4)))),
     frames: [0, 6, 7].map((least) => {
       const shown = quakes.filter(({ magnitude }) => Number(magnitude) >= least);
-      const numbers = Array(COLUMNS * ROWS).fill(0);
-
-      for (const { lat, lng } of shown) {
-        const [column, row] = [(lng - INDONESIA.left) / INDONESIA.step, (INDONESIA.top - lat) / INDONESIA.step].map(
-          Math.floor,
-        );
-
-        if (column >= 0 && column < COLUMNS && row >= 0 && row < ROWS) {
-          numbers[spot(column, row)] += 1;
-        }
-      }
-
+      const numbers = countsOf(shown);
       const most = Math.max(...numbers);
 
       return {
         count: shown.length,
+        onMap: sum(numbers),
         cells: field((column, row) => {
           const number = numbers[spot(column, row)];
 
@@ -379,7 +382,7 @@ mkdirSync(OUT, { recursive: true });
   );
 
   save('reksadana', {
-    frames: [funds.length, ...counts.slice(0, -1)].map((count, frame) => ({
+    frames: [funds.length, ...counts].map((count, frame) => ({
       count,
       cells: bars(values, (column) => Math.floor(column / WIDE) === frame - 1),
     })),
@@ -390,13 +393,22 @@ mkdirSync(OUT, { recursive: true });
   // One bar for each year, with its last rate.
   const days = csv('fx/data/rates/IDR.csv');
   const years = [
-    ...new Map(days.map(({ date, value }) => [date.slice(0, 4), { date, value: Number(value) }])).values(),
+    ...new Map(
+      // The older rates are the average of a month.
+      days.map(({ date, value, source }) => [
+        date.slice(0, 4),
+        { date: source === 'bis-monthly' ? date.slice(0, 7) : date, value: Number(value) },
+      ]),
+    ).values(),
   ].slice(-COLUMNS);
   const most = Math.max(...years.map(({ value }) => value));
-  const SHOWN = [years.at(-1).date.slice(0, 4), '1980', '1997', '1998', '2012'];
+  // The years that are still among the bars.
+  const shown = [years.at(-1).date.slice(0, 4), '1980', '1997', '1998', '2012'].filter((year) =>
+    years.some(({ date }) => date.startsWith(year)),
+  );
 
   save('fx', {
-    frames: SHOWN.map((year) => {
+    frames: shown.map((year) => {
       const at = years.findIndex(({ date }) => date.startsWith(year));
 
       return {
@@ -466,7 +478,7 @@ mkdirSync(OUT, { recursive: true });
     const [x, y] = [(column - 1) / 2, row % 4];
     const number = Math.floor(row / 4) * 26 + x;
 
-    if (!Number.isInteger(x) || x < 0 || row > 19 || number >= TRANSLATIONS || y === 3) {
+    if (!Number.isInteger(x) || x < 0 || x > 25 || row > 19 || number >= TRANSLATIONS || y === 3) {
       return '.';
     }
 
@@ -515,20 +527,21 @@ mkdirSync(OUT, { recursive: true });
     });
   const dumbbell = thing([[[9, 8, 11, 12]], [[13, 4, 16, 16]], [[18, 2, 21, 18]], [[22, 9, 27, 11], true]]);
   const bench = thing([[[8, 7, 27, 10], true], [[13, 11, 15, 17]], [[10, 18, 18, 19]]]);
-  const bar = thing([
-    [[9, 0, 11, 20]],
-    [[12, 2, 27, 3], true],
-    [[21, 7, 27, 9]],
-    [[21, 10, 22, 13]],
-    [[20, 14, 27, 15]],
-    [[20, 16, 21, 20]],
+  const chair = thing([
+    [[19, 0, 21, 10]],
+    [[22, 1, 27, 3]],
+    [[22, 6, 27, 7]],
+    [[17, 11, 27, 13], true],
+    [[17, 14, 18, 20]],
   ]);
+  const bar = thing([[[9, 2, 11, 18]], [[12, 3, 27, 4], true], [[6, 19, 14, 20]]]);
 
   save('workset', {
     frames: [
       { count: 183, cells: pushUp },
       { count: 327, cells: dumbbell },
       { count: 435, cells: bench },
+      { count: 550, cells: chair },
       { count: 591, cells: bar },
     ],
   });

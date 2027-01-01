@@ -22,9 +22,10 @@ export const numberOf = (value, locale) => Math.round(value).toLocaleString(loca
 
 const fontOf = (size, weight = 800) => `${weight} ${size}px "Schibsted Grotesk Variable"`;
 
-/** A month of the data, such as 2026-11, in the words of the reader. */
+/** A month such as 2026-11 or a day such as 2026-11-30, in the words of the reader. */
 export const dateOf = (date, locale) =>
   new Date(date).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', {
+    day: date.length > 7 ? 'numeric' : undefined,
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

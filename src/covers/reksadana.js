@@ -5,11 +5,19 @@ import { numberOf } from './pen.js';
 
 const WORDS = {
   en: {
-    lines: ['mutual funds', 'protected funds', 'bond funds', 'equity funds', 'money market funds', 'mixed funds'],
+    lines: [
+      'mutual funds',
+      'protected funds',
+      'bond funds',
+      'equity funds',
+      'money market funds',
+      'mixed funds',
+      'other funds',
+    ],
     note: 'in one table',
   },
   id: {
-    lines: ['reksa dana', 'terproteksi', 'obligasi', 'saham', 'pasar uang', 'campuran'],
+    lines: ['reksa dana', 'terproteksi', 'obligasi', 'saham', 'pasar uang', 'campuran', 'dana lainnya'],
     note: 'dalam satu tabel',
   },
 };
