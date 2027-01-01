@@ -181,7 +181,10 @@ test('a cover behind the header does not move', async ({ page }) => {
   await cover.scrollIntoViewIfNeeded();
   await expectMoving(cover);
   const header = await page.locator('header').evaluate((element) => element.offsetHeight);
-  await cover.evaluate((canvas, height) => scrollBy(0, canvas.getBoundingClientRect().bottom - height), header);
+  await cover.evaluate(
+    (canvas, height) => scrollBy(0, Math.ceil(canvas.getBoundingClientRect().bottom - height)),
+    header,
+  );
   // So much of it is on the screen that it would move if the header did not count.
   const { y, height } = await cover.boundingBox();
   expect((y + height) / height).toBeGreaterThan(0.25);
