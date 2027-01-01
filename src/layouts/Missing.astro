@@ -7,8 +7,6 @@ const words = WORDS[locale];
 ---
 
 <Base locale={locale} missing>
-  <div class="intro">
-    <h1>{words.missing}</h1>
-    <p><a href={pathOf(locale)}>{words.back}</a></p>
-  </div>
+  <h1 class="pt-20 text-5xl font-extrabold tracking-[-.04em] text-balance">{words.missing}</h1>
+  <p class="mt-5 text-lg"><a class="text-accent underline underline-offset-4" href={pathOf(locale)}>{words.back}</a></p>
 </Base>

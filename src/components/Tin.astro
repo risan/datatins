@@ -1,0 +1,17 @@
+---
+// A tin with the logo of a site: a lid, a label and a foot, like the logo of datatins.
+import { COLORS } from '../covers/pen.js';
+import { labelMark, lookOf } from '../lib/sites.js';
+
+const { site } = Astro.props;
+---
+
+<svg viewBox="0 0 90 120" class="block w-full overflow-visible" aria-hidden="true">
+  <path
+    class="motion-safe:transition-transform motion-safe:duration-200 group-hover:[transform:translateY(-6px)] group-focus-visible:[transform:translateY(-6px)]"
+    fill={COLORS.apricot}
+    d="M0 16A16 16 0 0 1 16 0H90A16 16 0 0 1 74 16z"
+  ></path>
+  <path fill={lookOf(site).ground} d="M0 21H90V97H0zM0 102H90V104A16 16 0 0 1 74 120H16A16 16 0 0 1 0 104z"></path>
+  <g transform="translate(20 34) scale(2.0833)" set:html={labelMark(site)} />
+</svg>

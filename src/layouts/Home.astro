@@ -1,48 +1,81 @@
 ---
+import SiteCover from '../components/SiteCover.vue';
+import Tin from '../components/Tin.astro';
 import { WORDS } from '../lib/i18n.js';
-import { icon } from '../lib/icons.js';
-import { logoMark, SITES } from '../lib/sites.js';
+import { GROUPS, labelMark, logoMark, lookOf } from '../lib/sites.js';
 import Base from './Base.astro';
 
 const { locale } = Astro.props;
 const words = WORDS[locale];
 const linkOf = (site) => `https://${site.host}${site.paths[locale]}`;
+// The first group has five sites: two large ones, and three below them.
+const isLarge = (group, index) => group.sites.length % 3 === 2 && index < 2;
 ---
 
-<Base locale={locale}>
-  <button slot="actions" class="icon-btn motion-toggle" type="button" data-pause={words.pause} data-play={words.play}>
-    <span class="icon-pause" set:html={icon('pause', { size: 16 })} />
-    <span class="icon-play" set:html={icon('play', { size: 16 })} />
-  </button>
-  <div class="home">
-  <div class="intro">
-    <h1>{words.title}</h1>
-    <p>{words.intro}</p>
+<Base locale={locale} covers>
+  <div class="grid items-end gap-x-12 gap-y-5 pt-12 sm:pt-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <h1 class="text-[clamp(2.75rem,7.4vw,5.75rem)] leading-[.94] font-extrabold tracking-[-.045em] text-balance">{words.title}</h1>
+    <p class="max-w-[46ch] text-lg leading-relaxed text-ink-2 lg:pb-2">{words.intro}</p>
   </div>
-  <ul class="sites">
+
+  <nav class="mt-12 flex flex-wrap gap-x-5 gap-y-7 sm:mt-16 sm:flex-nowrap sm:gap-x-9" aria-label={words.shelf}>
     {
-      SITES.map((site, index) => (
-        <li>
-          <a href={linkOf(site)}>
-            <div class="cover">
-              <img src={`/covers/${site.cover}.webp`} alt="" width="960" height="600" loading={index === 0 ? 'eager' : 'lazy'} />
-              <video data-src={`/covers/${site.cover}.mp4`} width="960" height="600" preload="none" muted loop playsinline aria-hidden="true" />
-            </div>
-            <div class="caption">
-              <Fragment set:html={logoMark(site.cover)} />
-              <h2>{site.name}</h2>
-              <span class="host">{site.host}</span>
-              <p>{site[locale]}</p>
-            </div>
-          </a>
-        </li>
+      GROUPS.map(({ sites }) => (
+        // The room between the tins is the basis, and the rest is shared by their number, so all tins are equally wide.
+        <ul
+          class:list={['flex min-w-0 gap-3', sites.length > 3 && 'max-sm:w-full max-sm:flex-none!']}
+          style={`flex: ${sites.length} 1 ${(sites.length - 1) * 0.75}rem`}
+        >
+          {sites.map((site) => (
+            <li class="min-w-0 flex-1">
+              <a class="group block" href={linkOf(site)} title={site.name}>
+                <Tin site={site} />
+                <span class="mt-2.5 block text-[min(.8125rem,16px)] font-semibold leading-tight tracking-[-.01em] max-xl:sr-only group-hover:text-accent">{site.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       ))
     }
-  </ul>
-  </div>
-  <script>
-    import { playFilms } from '../lib/films.js';
+  </nav>
 
-    playFilms([...document.querySelectorAll('video')], document.querySelector('.motion-toggle'));
-  </script>
+  {
+    GROUPS.map((group) => (
+      <section class="mt-20 sm:mt-28" aria-labelledby={group.id}>
+        <h2 id={group.id} class="border-t border-rule-strong pt-4 text-2xl font-bold tracking-[-.02em] sm:text-3xl">{group.name[locale]}</h2>
+        <ul class="sites mt-7 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-6">
+          {group.sites.map((site, index) => (
+            <li
+              class:list={[
+                'group relative flex flex-col',
+                isLarge(group, index) ? 'lg:col-span-3' : 'lg:col-span-2',
+                // In two columns the last one is alone in its row, so its words go beside the picture.
+                index === group.sites.length - 1 && 'sm:max-lg:col-span-2 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-x-7',
+              ]}
+            >
+              <div
+                class="relative grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-md"
+                style={`background: ${lookOf(site).ground}`}
+              >
+                <svg viewBox="0 0 24 24" class="w-1/5" aria-hidden="true" set:html={labelMark(site)} />
+                <SiteCover client:visible={{ rootMargin: '300px' }} name={site.cover} look={lookOf(site)} locale={locale} />
+              </div>
+              <div>
+              <div class="mt-4 flex items-center gap-2.5">
+                <svg viewBox="0 0 24 24" class="size-6 shrink-0" aria-hidden="true" set:html={logoMark(site.cover)} />
+                <h3 class:list={['font-bold tracking-[-.02em]', isLarge(group, index) ? 'text-2xl' : 'text-xl']}>
+                  {/* The whole card opens the site. */}
+                  <a class="transition-colors group-hover:text-accent after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-offset-8 focus-visible:after:outline-accent" href={linkOf(site)}>{site.name}</a>
+                </h3>
+              </div>
+              <p class="mt-2 text-[1.0625rem] leading-snug font-medium text-balance">{site.lead[locale]}</p>
+              <p class="mt-2 max-w-[60ch] leading-relaxed text-ink-2">{site.text[locale]}</p>
+              <p class="mt-3 font-mono text-[.8125rem] text-muted">{site.host}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
 </Base>

@@ -3,18 +3,15 @@ import '@fontsource-variable/schibsted-grotesk';
 import '@fontsource/fragment-mono/400.css';
 import '../styles/global.css';
 import mainFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+import { CREDITS } from '../lib/credits.js';
 import { LANGUAGE_NAMES, LOCALES, pathOf, WORDS } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
+import HeaderButtons from '../components/HeaderButtons.vue';
 
-const { locale, missing = false } = Astro.props;
+const { locale, missing = false, covers = false } = Astro.props;
 const words = WORDS[locale];
 const pageTitle = missing ? `${words.missing} · datatins` : `datatins · ${words.title}`;
 const absoluteUrl = (target) => new URL(pathOf(target), Astro.site).href;
-const themes = [
-  ['system', 'monitor'],
-  ['light', 'sun'],
-  ['dark', 'moon'],
-];
 const structuredData = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'datatins', url: absoluteUrl('en') };
 ---
 
@@ -78,84 +75,63 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebSite', n
       )
     }
   </head>
-  <body>
-    <a class="skip-link" href="#main">{words.skip}</a>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="wordmark" href={pathOf(locale)}>
-          <svg class="logo-mark" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  <body class="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
+    <a class="absolute -top-24 left-3 z-50 rounded-sm bg-accent px-3 py-2 font-semibold text-on-accent focus:top-2" href="#main">{words.skip}</a>
+    <header class="sticky top-0 z-20 border-b border-rule bg-surface">
+      <div class="wrap flex h-12 items-center gap-1">
+        <a class="mr-auto inline-flex items-center gap-2 font-bold tracking-[-.01em]" href={pathOf(locale)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="var(--soga)" d="M3 7a5 5 0 0 1 5-5h13a5 5 0 0 1-5 5z"></path>
             <path fill="var(--accent)" d="M3 9h18v5H3zM3 16h18v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"></path>
           </svg>
           datatins
         </a>
-        <div class="header-actions">
-          <slot name="actions" />
-          <a class="icon-btn" href="https://github.com/risan/datatins" aria-label={words.code} title={words.code} set:html={icon('github', { size: 16 })} />
-          <button class="icon-btn theme-toggle" type="button" data-labels={JSON.stringify(words.theme)}>
-            {themes.map(([mode, name]) => <span class={`theme-icon theme-icon-${mode}`} set:html={icon(name, { size: 16 })} />)}
-          </button>
-          <nav class="seg" aria-label={words.language}>
-            {
-              LOCALES.map((target) => (
-                <a
-                  href={target === locale ? undefined : pathOf(target)}
-                  lang={target}
-                  hreflang={target}
-                  title={LANGUAGE_NAMES[target]}
-                  aria-current={target === locale ? 'true' : undefined}
-                >
-                  {target.toUpperCase()}
-                </a>
-              ))
-            }
-          </nav>
-        </div>
+        <a
+          class="inline-flex size-(--control-h) items-center justify-center rounded-sm text-ink-2 transition-colors hover:bg-panel hover:text-ink"
+          href="https://github.com/risan/datatins"
+          aria-label={words.code}
+          title={words.code}
+          set:html={icon('github', { size: 16 })}
+        />
+        <HeaderButtons client:load words={words.buttons} covers={covers} />
+        <nav class="ml-2 inline-flex divide-x divide-rule overflow-hidden rounded-sm border border-rule-strong bg-surface text-[.8125rem]" aria-label={words.language}>
+          {
+            LOCALES.map((target) => (
+              <a
+                class="inline-flex h-[calc(var(--control-h)-2px)] items-center px-3 font-medium text-ink-2 hover:bg-panel aria-[current]:bg-accent-wash aria-[current]:font-semibold aria-[current]:text-accent"
+                href={target === locale ? undefined : pathOf(target)}
+                lang={target}
+                hreflang={target}
+                title={LANGUAGE_NAMES[target]}
+                aria-current={target === locale ? 'true' : undefined}
+              >
+                {target.toUpperCase()}
+              </a>
+            ))
+          }
+        </nav>
       </div>
     </header>
-    <main class="wrap" id="main">
+    <main class="wrap grow pb-24" id="main">
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="wrap">
+    <footer class="border-t border-rule text-[.8125rem] leading-relaxed text-muted">
+      <div class="wrap grid gap-x-12 gap-y-2 py-6 md:grid-cols-2">
         <p>{words.footer}</p>
-        <p>{words.credits}</p>
+        <p class="[&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-ink">
+          {words.credits}{' '}
+          {
+            CREDITS.map(({ what, by }) => (
+              <Fragment>
+                {what[locale]}:{' '}
+                {by.map(([name, href, licence], index) => (
+                  <Fragment>{index > 0 && ', '}<a href={href}>{name}</a>{licence && ` (${licence})`}</Fragment>
+                ))}.{' '}
+              </Fragment>
+            ))
+          }
+        </p>
       </div>
     </footer>
-    <script>
-      // Cycles System, Light, Dark. "System" is no stored value and no data-theme, so the CSS media query decides.
-      const MODES = ['system', 'light', 'dark'];
-      const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle')!;
-      const labels = JSON.parse(toggle.dataset.labels!);
-      const root = document.documentElement;
-      const current = () => root.dataset.theme ?? 'system';
-
-      function showMode() {
-        toggle.title = labels[current()];
-        toggle.setAttribute('aria-label', toggle.title);
-      }
-
-      toggle.addEventListener('click', () => {
-        const next = MODES[(MODES.indexOf(current()) + 1) % MODES.length];
-
-        if (next === 'system') {
-          delete root.dataset.theme;
-        } else {
-          root.dataset.theme = next;
-        }
-
-        try {
-          if (next === 'system') {
-            localStorage.removeItem('theme');
-          } else {
-            localStorage.setItem('theme', next);
-          }
-        } catch {}
-
-        showMode();
-      });
-
-      showMode();
-    </script>
   </body>
 </html>

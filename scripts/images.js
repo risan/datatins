@@ -1,31 +1,22 @@
-// Draws og.png, apple-touch-icon.png and favicon.ico again: `node scripts/images.js`.
+// Makes og.png, apple-touch-icon.png and favicon.ico again. Needs the site: `npm run dev`, then
+// `node scripts/images.js http://localhost:4321`.
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 const root = new URL('../', import.meta.url);
 const icon = await readFile(new URL('public/favicon.svg', root));
-const font = (
-  await readFile(
-    new URL(
-      'node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2',
-      root,
-    ),
-  )
-).toString('base64');
-const mark = String(icon).replace(/<rect[^>]*>/, '');
-const cover = (await readFile(new URL('public/covers/bencana.webp', root))).toString('base64');
-
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-await page.setContent(`<style>
-@font-face { font-family: S; src: url(data:font/woff2;base64,${font}); font-weight: 400 900; }
-body { margin: 0; height: 630px; overflow: hidden; background: #2e3a8c; color: #f3f1ec; font-family: S; position: relative; }
-svg { position: absolute; left: 62px; top: 60px; width: 110px; }
-h1 { position: absolute; left: 72px; top: 200px; margin: 0; font-size: 76px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-p { position: absolute; left: 72px; top: 296px; width: 320px; margin: 0; font-size: 34px; text-wrap: balance; line-height: 1.25; color: #cbcdd8; }
-img { position: absolute; left: 430px; top: 72px; width: 860px; border-radius: 6px; }
-</style>${mark}<h1>datatins</h1><p>Eleven tins of open data</p><img src="data:image/webp;base64,${cover}">`);
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
+// This is not a visit.
+await page.route('https://patrol.risanb.com/**', (route) => route.abort());
+// The title of the page and its shelf, a little larger.
+await page.goto(process.argv[2]);
+await page.addStyleTag({
+  content: `header, footer, section, astro-dev-toolbar { display: none !important }
+    main { max-width: none !important; padding: 0 64px !important }
+    main > div { padding-top: 104px !important } h1 { font-size: 104px !important } h1 + p { font-size: 26px !important } nav { margin-top: 116px !important }`,
+});
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: new URL('public/og.png', root).pathname });
 await browser.close();
