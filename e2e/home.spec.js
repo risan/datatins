@@ -236,16 +236,19 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
       expect(await cover.evaluate((canvas) => [canvas.width, canvas.height])).toEqual([300, 188]);
     }
 
-    // The earthquakes south of Java, which come from a second canvas that also starts with 300 pixels.
-    const dots = await page
-      .locator('main canvas')
-      .nth(3)
-      .evaluate((canvas) => {
-        const { data } = canvas.getContext('2d').getImageData(75, 140, 150, 40);
+    // The earthquakes south of Java, which come from a second canvas that also starts with 300 pixels. They are always
+    // there only in the still picture.
+    if (reducedMotion === 'reduce') {
+      const dots = await page
+        .locator('main canvas')
+        .nth(3)
+        .evaluate((canvas) => {
+          const { data } = canvas.getContext('2d').getImageData(75, 140, 150, 40);
 
-        return data.filter((value, index) => index % 4 === 0 && value > 150).length;
-      });
-    expect(dots).toBeGreaterThan(100);
+          return data.filter((value, index) => index % 4 === 0 && value > 150).length;
+        });
+      expect(dots).toBeGreaterThan(100);
+    }
 
     await page.close();
   });
