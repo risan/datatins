@@ -20,7 +20,7 @@ const TONES = { empty: 'dim', leaf: 'leaf', strong: 'strong' };
 /** The colours of a group: its ground, the empty leaves, the leaves and the strong ones. All grounds are dark. */
 export const LOOKS = {
   indonesia: { ground: '#2e3a8c', dim: '#4350a6', leaf: '#b9c1f6', strong: COLORS.apricot },
-  finance: { ground: '#1d5a50', dim: '#33746a', leaf: '#93c8b8', strong: COLORS.apricot },
+  finance: { ground: '#1d5a50', dim: '#33746a', leaf: '#93c8b8', strong: '#f6c493' },
   others: { ground: '#9b3f24', dim: '#b25a3d', leaf: '#e3a488', strong: '#ffe3a3' },
 };
 

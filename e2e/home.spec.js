@@ -58,8 +58,6 @@ async function expectLogoOnly(cover) {
   await expect(cover.locator('xpath=../preceding-sibling::*[name()="svg"]')).toBeVisible();
 }
 
-const pictureOf = (cover) => cover.evaluate((canvas) => canvas.toDataURL());
-
 for (const [path, language, width] of [
   ['/', 'en', 1440],
   ['/', 'en', 820],
@@ -101,15 +99,23 @@ for (const [path, language, width] of [
       expect(colors).toBeGreaterThan(20);
     }
 
-    // All covers are drawn by the same code, and covers.spec.js checks the frames of each.
-    const last = page.locator('main canvas').last();
-    const picture = await pictureOf(last);
-    await expect.poll(async () => (await pictureOf(last)) !== picture).toBe(true);
-
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }
+
+test('the picture of every cover changes', async ({ page }) => {
+  // All covers are on the screen, so they play together.
+  await page.setViewportSize({ width: 1440, height: 4000 });
+  await page.goto('/');
+  const covers = page.locator('main canvas');
+  await expect(page.locator('main canvas[data-state=ready]')).toHaveCount(SITES.length);
+  const pictures = () => covers.evaluateAll((all) => all.map((canvas) => canvas.toDataURL()));
+  const before = await pictures();
+  await expect
+    .poll(async () => (await pictures()).filter((picture, index) => picture === before[index]).length)
+    .toBe(0);
+});
 
 for (const [width, hasNames] of [
   [320, false],
@@ -145,6 +151,7 @@ for (const [width, hasNames] of [
     await page.keyboard.press('Tab');
     await tins.first().focus();
     await expect.poll(() => heightOf(0)).toBeLessThan(lid - 2);
+    expect(await heightOf(1)).toBe(body);
   });
 }
 
