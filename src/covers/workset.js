@@ -30,9 +30,11 @@ export default {
     const at = STEPS.findLastIndex(([moment]) => moment <= time);
     const [moment, step] = STEPS[at];
     const before = STEPS[Math.max(0, at - 1)][1];
-    const until = STEPS[at + 1]?.[0] ?? Infinity;
-    // The count leaves before the change, so each count that you see belongs to the things that are on.
-    const alpha = Math.min(at ? between(time, moment, moment + CHANGE) : 1, 1 - between(time, until - CHANGE, until));
+    const until = STEPS[at + 1]?.[0];
+    // The old count leaves, then the things change, then the new count comes: each count belongs to the things you see.
+    const coming = at ? between(time, moment + CHANGE, moment + 2 * CHANGE) : 1;
+    const leaving = until ? between(time, until - CHANGE, until) : 0;
+    const alpha = Math.min(coming, 1 - leaving);
     const part = ease(between(time, moment, moment + CHANGE));
 
     const beat = ((time / SECONDS) * 3 * images.length) % images.length;

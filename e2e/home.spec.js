@@ -51,6 +51,13 @@ async function expectMoving(cover) {
   await expect.poll(() => timeOf(cover)).not.toBe(before);
 }
 
+/** The cover has given up, and the logo in the same box is what the reader sees. */
+async function expectLogoOnly(cover) {
+  await expect(cover).toHaveAttribute('data-state', 'failed');
+  await expect(cover).toHaveCSS('opacity', '0');
+  await expect(cover.locator('xpath=../preceding-sibling::*[name()="svg"]')).toBeVisible();
+}
+
 const pictureOf = (cover) => cover.evaluate((canvas) => canvas.toDataURL());
 
 for (const [path, language, width] of [
@@ -168,12 +175,17 @@ test('the covers stop in a hidden tab', async ({ page }) => {
 });
 
 test('a cover behind the header does not move', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 800 });
   await page.goto('/');
   const cover = page.locator('main canvas').first();
   await cover.scrollIntoViewIfNeeded();
   await expectMoving(cover);
-  // The last 40 pixels of the cover are on the screen, all of them under the header.
-  await cover.evaluate((canvas) => scrollTo(0, scrollY + canvas.getBoundingClientRect().bottom - 40));
+  const header = await page.locator('header').evaluate((element) => element.offsetHeight);
+  await cover.evaluate((canvas, height) => scrollBy(0, canvas.getBoundingClientRect().bottom - height), header);
+  // So much of it is on the screen that it would move if the header did not count.
+  const { y, height } = await cover.boundingBox();
+  expect((y + height) / height).toBeGreaterThan(0.25);
+  expect(y + height).toBeLessThanOrEqual(header);
   await page.waitForTimeout(200);
   await expectStill(cover);
 });
@@ -221,6 +233,17 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
       expect(await cover.evaluate((canvas) => [canvas.width, canvas.height])).toEqual([300, 188]);
     }
 
+    // The earthquakes south of Java, which come from a second canvas that also starts with 300 pixels.
+    const dots = await page
+      .locator('main canvas')
+      .nth(3)
+      .evaluate((canvas) => {
+        const { data } = canvas.getContext('2d').getImageData(75, 140, 150, 40);
+
+        return data.filter((value, index) => index % 4 === 0 && value > 150).length;
+      });
+    expect(dots).toBeGreaterThan(100);
+
     await page.close();
   });
 }
@@ -262,10 +285,7 @@ for (const [reason, arrange] of Object.entries(FAILURES)) {
       await expect.poll(() => timeOf(first)).toBeGreaterThan(0.5);
     }
 
-    await expect(first).toHaveCSS('opacity', '0');
-    await expect(
-      first.locator('xpath=ancestor::a[1]|ancestor::*[.//*[name()="svg"]][1]').locator('svg').first(),
-    ).toBeVisible();
+    await expectLogoOnly(first);
     await expectMoving(second);
     expect(errors).toEqual([]);
   });
@@ -282,7 +302,7 @@ test('a picture of Workset that does not load stops only Workset', async ({ page
   await workset.scrollIntoViewIfNeeded();
   await failed;
   await expectMoving(page.locator('main canvas').nth(SITES.length - 2));
-  await expect(workset).toHaveCSS('opacity', '0');
+  await expectLogoOnly(workset);
   expect(errors).toEqual([]);
 });
 

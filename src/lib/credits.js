@@ -1,5 +1,16 @@
-// Who made the data in the pictures. A cover that uses another source needs a line here.
+// Who made the data in the pictures: the name, its address, the licence, and our copy of a notice that must stay with it.
+// A cover that uses another source needs a line here.
 export const CREDITS = [
+  {
+    what: { en: 'Names of the regions', id: 'Nama wilayah' },
+    by: [
+      [
+        'Kepmendagri 2138/2025',
+        'https://peraturan.bpk.go.id/Details/322942/keputusan-mendagri-no-nomor-30022-2138-tahun',
+      ],
+      ['2430/2025', 'https://peraturan.bpk.go.id/Details/322912/keputusan-mendagri-no-30022-2430-tahun-2025'],
+    ],
+  },
   { what: { en: 'Borders', id: 'Batas wilayah' }, by: [['Dukcapil', 'https://gis.dukcapil.kemendagri.go.id/']] },
   { what: { en: 'Postal code', id: 'Kode pos' }, by: [['Pos Indonesia', 'https://kodepos.posindonesia.co.id/']] },
   { what: { en: 'Food prices', id: 'Harga pangan' }, by: [['SP2KP', 'https://sp2kp.kemendag.go.id/']] },
@@ -42,15 +53,19 @@ export const CREDITS = [
   {
     what: { en: 'Quran text', id: 'Teks Quran' },
     by: [
-      ['Tanzil', 'https://tanzil.net/', 'CC BY 3.0'],
+      ['Tanzil', 'https://tanzil.net/', 'CC BY 3.0', '/licenses/tanzil.txt'],
       ['Kementerian Agama RI', 'https://quran.kemenag.go.id/'],
     ],
   },
   {
+    what: { en: 'Exercises', id: 'Latihan' },
+    by: [['Hasan Emir Yıldırım', 'https://github.com/hasaneyldrm/exercises-dataset', 'MIT']],
+  },
+  {
     what: { en: 'Typefaces of the verse', id: 'Huruf ayat' },
     by: [
-      ['Amiri', '/licenses/amiri.txt', 'OFL'],
-      ['Scheherazade New', '/licenses/scheherazade-new.txt', 'OFL'],
+      ['Amiri', 'https://github.com/aliftype/amiri', 'OFL', '/licenses/amiri.txt'],
+      ['Scheherazade New', 'https://software.sil.org/scheherazade/', 'OFL', '/licenses/scheherazade-new.txt'],
     ],
   },
 ];

@@ -8,7 +8,7 @@ const scenes = import.meta.glob(['../covers/*.js', '!../covers/pen.js'], { impor
 // How much of a cover must be on the screen before it moves.
 const SEEN = 0.25;
 const canvas = ref();
-const ready = ref(false);
+const state = ref('loading');
 const watchers = [];
 let time = 0;
 let play;
@@ -32,7 +32,7 @@ async function load() {
 
 /** Gives up this cover only. The logo under the canvas stays. */
 function stop() {
-  ready.value = false;
+  state.value = 'failed';
   watchers.forEach((watcher) => watcher.disconnect());
   removeCover(play);
 }
@@ -56,14 +56,14 @@ const start = guarded(({ scene, images }) => {
   }
 
   const pen = element.getContext('2d');
-  const state = scene.setup?.();
+  const memory = scene.setup?.();
 
   const draw = () => {
     const scale = element.width / WIDTH;
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     pen.fillStyle = props.ground;
     pen.fillRect(0, 0, WIDTH, HEIGHT);
-    scene.draw(pen, time, { locale: props.locale, images, state, width: element.width });
+    scene.draw(pen, time, { locale: props.locale, images, state: memory, width: element.width });
     element.dataset.time = time.toFixed(2);
   };
 
@@ -76,11 +76,11 @@ const start = guarded(({ scene, images }) => {
     guarded((entries) => {
       const width = Math.round(entries.at(-1).contentRect.width * Math.min(2, devicePixelRatio));
 
-      if (width > 0 && (width !== element.width || !ready.value)) {
+      if (width > 0 && (width !== element.width || state.value !== 'ready')) {
         element.width = width;
         element.height = Math.round((width * HEIGHT) / WIDTH);
         draw();
-        ready.value = true;
+        state.value = 'ready';
       }
     }),
   );
@@ -113,7 +113,8 @@ onBeforeUnmount(stop);
   <canvas
     ref="canvas"
     class="absolute inset-0 size-full transition-opacity duration-300"
-    :class="ready ? 'opacity-100' : 'opacity-0'"
+    :class="state === 'ready' ? 'opacity-100' : 'opacity-0'"
+    :data-state="state"
     aria-hidden="true"
   />
 </template>

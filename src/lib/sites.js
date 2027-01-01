@@ -48,12 +48,12 @@ export const GROUPS = [
         name: 'Sekolah',
         paths: { en: '/en/', id: '/' },
         lead: {
-          en: 'Every school in Indonesia, on one map.',
-          id: 'Semua sekolah di Indonesia, di satu peta.',
+          en: 'The schools of Indonesia, on a map and in lists.',
+          id: 'Sekolah di Indonesia, di peta dan dalam daftar.',
         },
         text: {
-          en: 'Almost 558,000 schools, from preschool to senior high school. Find the ones near you, see their accreditation, and compare how many students and teachers they have. Not every school reports these numbers.',
-          id: 'Hampir 558.000 sekolah, dari PAUD sampai SMA. Cari yang dekat, lihat akreditasinya, lalu bandingkan jumlah siswa dan gurunya. Tidak semua sekolah melaporkan angka ini.',
+          en: 'Almost 558,000 schools, from preschool to senior high school. Find the ones near you, and compare their accreditation, students and teachers. Not every school has a place on the map or gives all its numbers.',
+          id: 'Hampir 558.000 sekolah, dari PAUD sampai SMA. Cari yang dekat, lalu bandingkan akreditasi, jumlah siswa, dan gurunya. Tidak semua sekolah ada di peta atau punya semua angkanya.',
         },
       },
       {
@@ -151,8 +151,8 @@ export const GROUPS = [
         paths: { en: '/', id: '/id/' },
         lead: { en: 'Every country, with its flag and its facts.', id: 'Semua negara, dengan bendera dan faktanya.' },
         text: {
-          en: 'Look up the capital, people, currency or leader of 250 countries and territories. Colour the world map by population or density, and take the flags with you as SVG or emoji.',
-          id: 'Cari ibu kota, penduduk, mata uang, atau pemimpin dari 250 negara dan wilayah. Warnai peta dunia menurut jumlah atau kepadatan penduduk, dan ambil benderanya sebagai SVG atau emoji.',
+          en: 'The facts that are known about 250 countries and territories, such as the capital, the currency and the leader. Colour the world map by population or density, and take the flags with you as SVG or emoji.',
+          id: 'Fakta yang diketahui tentang 250 negara dan wilayah, seperti ibu kota, mata uang, dan pemimpinnya. Warnai peta dunia menurut jumlah atau kepadatan penduduk, dan ambil benderanya sebagai SVG atau emoji.',
         },
       },
       {

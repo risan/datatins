@@ -5,12 +5,12 @@ import { between, COLORS, ease, leaf, turn, write } from './pen.js';
 const WORDS = {
   en: {
     of: 'of every Rp 100',
-    who: ['Together, in the cities', 'and regencies of Indonesia'],
+    who: [`Together, in ${data.regions} cities`, 'and regencies of Indonesia'],
     pays: [['pays the staff'], ['buys goods', 'and services'], ['is invested'], ['is aid, grants', 'and the rest']],
   },
   id: {
     of: 'dari setiap Rp 100',
-    who: ['Gabungan semua', 'kabupaten dan kota'],
+    who: [`Gabungan ${data.regions}`, 'kabupaten dan kota'],
     pays: [
       ['untuk pegawai'],
       ['untuk barang', 'dan jasa'],
