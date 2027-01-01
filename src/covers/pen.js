@@ -3,15 +3,7 @@
 export const WIDTH = 1200;
 export const HEIGHT = 750;
 
-export const COLORS = {
-  indigo: '#2e3a8c',
-  sky: '#b9c1f6',
-  cotton: '#f3e8d2',
-  apricot: '#efb585',
-  brick: '#a8482a',
-  ink: '#1b1e4b',
-  paper: '#fdf8ee',
-};
+export const COLORS = { paper: '#fdf8ee', apricot: '#efb585' };
 
 export const mix = (from, to, part) => from + (to - from) * part;
 export const ease = (part) => (part < 0.5 ? 4 * part ** 3 : 1 - (-2 * part + 2) ** 3 / 2);

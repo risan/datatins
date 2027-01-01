@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { LOOKS } from '../covers/mosaic.js';
+import { COLORS } from '../covers/pen.js';
 
 // The groups and their sites, in their order on the page. `paths` is for a site whose start page is not the same in both
 // languages, and `cover` the name of its logo and its cover. The colours belong to the group.
@@ -181,9 +182,5 @@ function shapes(name, main, second) {
 /** The logo of a site without its blue square, in the two colours of the theme. */
 export const logoMark = (name) => shapes(name, 'var(--accent)', 'var(--soga)');
 
-/** The same, for a label in the colours of its group. */
-export function labelMark(site) {
-  const { logo, strong } = lookOf(site);
-
-  return shapes(site.cover, logo, strong);
-}
+/** The same, for a ground in the colour of a group. */
+export const labelMark = ({ cover }) => shapes(cover, COLORS.paper, COLORS.apricot);

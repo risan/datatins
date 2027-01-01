@@ -17,32 +17,11 @@ const FRAME = STILL + FADE + CHANGE + FADE;
 const SMALL = 0.2;
 const TONES = { empty: 'dim', leaf: 'leaf', strong: 'strong' };
 
-/** The colours of a group: its ground, the empty leaves, the leaves, the strong ones, the words and the logo. */
+/** The colours of a group: its ground, the empty leaves, the leaves and the strong ones. All grounds are dark. */
 export const LOOKS = {
-  indonesia: {
-    ground: COLORS.indigo,
-    dim: '#4350a6',
-    leaf: COLORS.sky,
-    strong: COLORS.apricot,
-    words: COLORS.paper,
-    logo: COLORS.paper,
-  },
-  finance: {
-    ground: COLORS.cotton,
-    dim: '#dccdb0',
-    leaf: COLORS.indigo,
-    strong: COLORS.brick,
-    words: COLORS.ink,
-    logo: COLORS.indigo,
-  },
-  others: {
-    ground: COLORS.sky,
-    dim: '#9ca6e8',
-    leaf: COLORS.indigo,
-    strong: COLORS.brick,
-    words: COLORS.ink,
-    logo: COLORS.indigo,
-  },
+  indonesia: { ground: '#2e3a8c', dim: '#4350a6', leaf: '#b9c1f6', strong: COLORS.apricot },
+  finance: { ground: '#1d5a50', dim: '#33746a', leaf: '#93c8b8', strong: COLORS.apricot },
+  others: { ground: '#9b3f24', dim: '#b25a3d', leaf: '#e3a488', strong: '#ffe3a3' },
 };
 
 /** The size and the tone of a sign in the data. */
@@ -93,8 +72,8 @@ export function mosaic(data, wordsOf) {
       const isBefore = seconds < STILL + FADE;
       const [first, second, note] = wordsOf(data.frames[isBefore ? now : next], locale, data);
       const alpha = isBefore ? 1 - between(seconds, STILL, STILL + FADE) : between(seconds, FRAME - FADE, FRAME);
-      write(pen, first, 60, 138, { color: look.words, alpha });
-      write(pen, second, 60, 240, { color: look.words, alpha });
+      write(pen, first, 60, 138, { color: COLORS.paper, alpha });
+      write(pen, second, 60, 240, { color: COLORS.paper, alpha });
       write(pen, note, 1140, 138, { size: 40, weight: 700, tight: 0.02, color: look.strong, align: 'right', alpha });
     },
   };
