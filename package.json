@@ -6,20 +6,24 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "record": "node scripts/record.js",
+    "covers": "node scripts/covers.js",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "test:e2e": "playwright test",
     "lint": "oxlint --threads=2 src scripts e2e astro.config.mjs playwright.config.js",
-    "format": "oxfmt --threads=2 astro.config.mjs playwright.config.js e2e scripts src/lib package.json",
-    "format:check": "oxfmt --threads=2 --check astro.config.mjs playwright.config.js e2e scripts src/lib package.json",
+    "format": "oxfmt --threads=2 astro.config.mjs playwright.config.js e2e scripts src/components src/covers src/lib src/styles package.json",
+    "format:check": "oxfmt --threads=2 --check astro.config.mjs playwright.config.js e2e scripts src/components src/covers src/lib src/styles package.json",
     "cf:deploy": "cf deploy ./dist"
   },
   "dependencies": {
+    "@astrojs/vue": "^7.1.7",
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@fontsource/fragment-mono": "^5.3.0",
-    "astro": "^7.5.5"
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.5",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.49"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
