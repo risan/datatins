@@ -1,10 +1,10 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { HEIGHT, loadFonts, WIDTH } from '../covers/pen.js';
+import { HEIGHT, loadFont, WIDTH } from '../covers/pen.js';
 import { addCover, removeCover, startPlayer } from '../lib/player.js';
 
-const props = defineProps({ name: String, ground: String, locale: String });
-const scenes = import.meta.glob(['../covers/*.js', '!../covers/pen.js'], { import: 'default' });
+const props = defineProps({ name: String, look: Object, locale: String });
+const scenes = import.meta.glob(['../covers/*.js', '!../covers/{pen,mosaic}.js'], { import: 'default' });
 // How much of a cover must be on the screen before it moves.
 const SEEN = 0.25;
 const canvas = ref();
@@ -14,20 +14,9 @@ let time = 0;
 let play;
 
 async function load() {
-  const scene = await scenes[`../covers/${props.name}.js`]();
-  const fonts = (scene.fonts ?? []).map(async ([family, url]) => {
-    document.fonts.add(await new FontFace(family, `url(${url})`).load());
-  });
-  const images = (scene.images ?? []).map(async (url) => {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+  const [scene] = await Promise.all([scenes[`../covers/${props.name}.js`](), loadFont()]);
 
-    return image;
-  });
-  const [loaded] = await Promise.all([Promise.all(images), loadFonts(), ...fonts]);
-
-  return { scene, images: loaded };
+  return scene;
 }
 
 /** Gives up this cover only. The logo under the canvas stays. */
@@ -47,7 +36,7 @@ const guarded =
     }
   };
 
-const start = guarded(({ scene, images }) => {
+const start = guarded((scene) => {
   const element = canvas.value;
 
   // The reader left the page while the cover was loading.
@@ -56,14 +45,13 @@ const start = guarded(({ scene, images }) => {
   }
 
   const pen = element.getContext('2d');
-  const memory = scene.setup?.();
 
   const draw = () => {
     const scale = element.width / WIDTH;
     pen.setTransform(scale, 0, 0, scale, 0, 0);
-    pen.fillStyle = props.ground;
+    pen.fillStyle = props.look.ground;
     pen.fillRect(0, 0, WIDTH, HEIGHT);
-    scene.draw(pen, time, { locale: props.locale, images, state: memory, width: element.width });
+    scene.draw(pen, time, props);
     element.dataset.time = time.toFixed(2);
   };
 

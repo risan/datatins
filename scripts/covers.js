@@ -1,8 +1,14 @@
 // Writes src/covers/data/ from the data of the other repos: node scripts/covers.js [folder with the repos]
 // Only needed when a cover should show newer numbers.
+//
+// A cover is a few frames. A frame has a field of leaves, one sign for each, row by row: "a" to "i" is a leaf from small
+// to large, "A" to "I" the same in the second colour, and "." nothing.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+import world from 'world-atlas/countries-50m.json' with { type: 'json' };
+import { COLUMNS, ROWS } from '../src/covers/mosaic.js';
 
 const REPOS = resolve(process.argv[2] ?? '..');
 const OUT = new URL('../src/covers/data/', import.meta.url).pathname;
@@ -30,9 +36,10 @@ function save(name, data) {
   console.log(name, `${Math.round(text.length / 1024)} KB`);
 }
 
-/** The shapes of a TopoJSON file, each with its rings of [longitude, latitude]. A hole, such as a city in a regency, is a ring too. */
-function shapes(...path) {
-  const { arcs, objects, transform } = json(...path);
+const isIn = (bounds, x, y) => x >= bounds[0] && x <= bounds[2] && y >= bounds[1] && y <= bounds[3];
+
+/** The shapes of a TopoJSON file as `{ code, has(longitude, latitude) }`. */
+function shapes({ arcs, objects, transform }, name = Object.keys(objects)[0]) {
   const { scale, translate } = transform;
   const lines = arcs.map((arc) => {
     let [x, y] = [0, 0];
@@ -44,82 +51,176 @@ function shapes(...path) {
       return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
     });
   });
-  const ring = (indexes) =>
-    indexes.flatMap((index, at) => {
-      const line = index < 0 ? lines[~index].toReversed() : lines[index];
+  const ring = (indexes) => {
+    let turns = 0;
 
-      return at === 0 ? line : line.slice(1);
+    // Russia goes on after 180 degrees east, and does not jump to the west.
+    return indexes
+      .flatMap((index) => (index < 0 ? lines[~index].toReversed() : lines[index]))
+      .map(([x, y], index, points) => {
+        const jump = index ? x - points[index - 1][0] : 0;
+
+        if (Math.abs(jump) > 180) {
+          turns -= Math.sign(jump);
+        }
+
+        return [x + turns * 360, y];
+      });
+  };
+
+  return objects[name].geometries
+    .filter(({ arcs: parts }) => parts)
+    .map(({ type, id, arcs: parts, properties }) => {
+      const rings = (type === 'Polygon' ? [parts] : parts)
+        .flat()
+        .map(ring)
+        .map((points) => {
+          const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+
+          return { points, bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+        });
+
+      return {
+        code: properties.code ?? properties.c ?? id,
+        // In a shape when a line to the east crosses its borders an odd number of times. This also leaves out the holes.
+        has: (x, y) =>
+          rings.reduce((inside, { points, bounds }) => {
+            if (!isIn(bounds, x, y)) {
+              return inside;
+            }
+
+            return points.reduce((now, [x2, y2], index) => {
+              const [x1, y1] = points.at(index - 1);
+
+              return y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !now : now;
+            }, inside);
+          }, false),
+      };
     });
-
-  return Object.values(objects)[0].geometries.map(({ type, arcs: parts, properties }) => ({
-    code: properties.code ?? properties.c,
-    rings: (type === 'Polygon' ? [parts] : parts).flat().map(ring),
-  }));
 }
 
-/** Rings as flat whole numbers, `unit` to a degree, without the points and the islands that are too small to see. */
-function flat(rings, unit, smallest = 0) {
-  return rings.flatMap((ring) => {
-    const points = [];
+const field = (signOf) =>
+  Array.from({ length: COLUMNS * ROWS }, (_, index) => signOf(index % COLUMNS, Math.floor(index / COLUMNS))).join('');
 
-    for (const [longitude, latitude] of ring) {
-      const [x, y] = [round(longitude * unit), round(latitude * unit)];
+/** A leaf of a size from 0 to 1. */
+const leaf = (size, isStrong = false) => {
+  const sign = size > 0 ? 'abcdefghi'[Math.min(8, Math.floor(size * 9))] : '.';
 
-      if (x !== points.at(-2) || y !== points.at(-1)) {
-        points.push(x, y);
+  return isStrong ? sign.toUpperCase() : sign;
+};
+
+/** The shape that fills most of each leaf of a map, from nine points in it. `least` points must be in a shape. */
+function regionsOf(map, { left, top, step, rise = step }, least = 3) {
+  return Array.from({ length: COLUMNS * ROWS }, (_, index) => {
+    const found = new Map();
+
+    for (let point = 0; point < 9; point += 1) {
+      const longitude = left + ((index % COLUMNS) + ((point % 3) + 0.5) / 3) * step;
+      const latitude = top - (Math.floor(index / COLUMNS) + (Math.floor(point / 3) + 0.5) / 3) * rise;
+      const code = map.find(({ has }) => has(longitude, latitude))?.code;
+
+      if (code) {
+        found.set(code, (found.get(code) ?? 0) + 1);
       }
     }
 
-    const xs = points.filter((_, index) => index % 2 === 0);
-    const ys = points.filter((_, index) => index % 2 === 1);
-    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-
-    return points.length >= 8 && size >= smallest ? [points] : [];
+    return sum(found.values().toArray()) >= least ? [...found].toSorted((a, b) => b[1] - a[1])[0][0] : null;
   });
 }
+
+const spot = (column, row) => row * COLUMNS + column;
+// All maps of Indonesia have the same place.
+const INDONESIA = { left: 94.9, top: 6.3, step: 46.2 / COLUMNS };
+const REGENCIES = regionsOf(shapes(json('wilayah-id/data/borders/regencies.json')), INDONESIA, 2);
+
+/** Indonesia with a value for each region: a larger leaf is a higher value, and the highest tenth is strong. */
+function valueMap(values) {
+  const sorted = values
+    .values()
+    .toArray()
+    .toSorted((a, b) => a - b);
+
+  return field((column, row) => {
+    const code = REGENCIES[spot(column, row)];
+
+    if (!code) {
+      return '.';
+    }
+
+    const rank = values.has(code) ? sorted.indexOf(values.get(code)) / sorted.length : 0;
+
+    return leaf(0.2 + rank * 0.75, rank >= 0.9);
+  });
+}
+
+/** Bars of leaves, one for each column. A value of 1 is as high as the field. */
+const bars = (values, isStrong) =>
+  field((column, row) => leaf(values[column] * ROWS - (ROWS - 1 - row), isStrong(column)));
 
 mkdirSync(OUT, { recursive: true });
 
 {
-  const provinces = shapes('apbd/data/borders/provinces.json');
-  save('provinces', { unit: 80, shapes: provinces.map(({ code, rings }) => [code, flat(rings, 80, 8)]) });
+  // Each frame is the strong part of the one before: a province, a city, a district and a village.
+  const PATH = ['32', '32.73', '32.73.02', '32.73.02.1004'];
+  const counts = ['provinces', 'regencies', 'districts', 'villages'].map(
+    (name) => csv(`wilayah-id/data/${name}.csv`).length,
+  );
+  const villages = shapes(json('wilayah-id/data/borders/32.73.json'));
+  const cut = (codes, parts) => codes.map((code) => code && code.split('.').slice(0, parts).join('.'));
+  const around = (longitude, latitude, step) => ({
+    left: longitude - (COLUMNS / 2) * step,
+    top: latitude + (ROWS / 2) * step,
+    step,
+  });
+  const maps = [
+    cut(REGENCIES, 1),
+    regionsOf(shapes(json('wilayah-id/data/borders/regencies.json')), around(107.6, -6.85, 0.105), 5),
+    cut(regionsOf(villages, around(107.645, -6.905, 0.0072), 5), 3),
+    regionsOf(villages, around(107.614, -6.885, 0.0022), 5),
+  ];
+  const SIZES = [0.95, 0.5, 0.75];
+
+  save('wilayah', {
+    frames: maps.map((codes, level) => ({
+      count: counts[level],
+      cells: field((column, row) => {
+        const code = codes[spot(column, row)];
+
+        if (!code) {
+          return '.';
+        }
+
+        // What is not in the region of the frame before is small.
+        const isNear = level === 0 || code.startsWith(PATH[level - 1]);
+        const number = sum(code.split('.').map(Number));
+
+        return code === PATH[level] ? leaf(1, true) : leaf(isNear ? SIZES[number % SIZES.length] : 0.2);
+      }),
+    })),
+  });
 }
 
 {
-  // Bandung and the regions around it stay sharp when the camera comes close.
-  const NEAR = ['32.04', '32.17', '32.77'];
-  const regencies = shapes('wilayah-id/data/borders/regencies.json').filter(({ code }) => /^(31|32|36)\./.test(code));
-  const villages = shapes('wilayah-id/data/borders/32.73.json');
-  const shape =
-    (unit, smallest) =>
-    ({ code, rings }) => [code, flat(rings, unit, smallest)];
+  const FOODS = ['beras-medium', 'telur-ayam', 'daging-ayam', 'tempe'];
+  const rows = csv('biaya-hidup/data/living-wage/prices.csv');
+  const { month } = rows.at(-1);
+  save('biayahidup', {
+    month,
+    frames: FOODS.map((food) => {
+      const { month: _, food: __, ...prices } = rows.find((row) => row.month === month && row.food === food);
+      const values = new Map(
+        Object.entries(prices)
+          .filter(([, price]) => price)
+          .map(([code, price]) => [code, Number(price)]),
+      );
 
-  save('wilayah', {
-    counts: ['provinces', 'regencies', 'districts', 'villages'].map(
-      (name) => csv(`wilayah-id/data/${name}.csv`).length,
-    ),
-    regencies: { unit: 400, shapes: regencies.filter(({ code }) => !NEAR.includes(code)).map(shape(400, 8)) },
-    near: { unit: 3000, shapes: regencies.filter(({ code }) => NEAR.includes(code)).map(shape(3000, 20)) },
-    villages: { unit: 10_000, shapes: villages.map(shape(10_000)) },
-    target: csv('wilayah-id/data/villages.csv').find(({ code }) => code === '32.73.02.1004'),
+      return { food, range: [Math.min(...values.values()), Math.max(...values.values())], cells: valueMap(values) };
+    }),
   });
 }
 
 {
   const LEVELS = [
-    [
-      'TK',
-      'KB',
-      'TPA',
-      'SPS',
-      'RA',
-      'PAUDQ',
-      'SPK TK',
-      'SPK KB',
-      'Taman Seminari',
-      'Pratama Widyalaya',
-      'Nava Dhammasekha',
-    ],
     ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula', 'Adi Widyalaya', 'Mula Dhammasekha'],
     ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha', 'Madyama Widyalaya'],
     [
@@ -138,64 +239,70 @@ mkdirSync(OUT, { recursive: true });
       'Uttama Dhammasekha',
     ],
   ];
-  const COLUMNS = 108;
-  const step = 46.2 / COLUMNS;
-  const cells = new Map();
-  const counts = [0, 0, 0, 0];
-  let all = 0;
+  const schools = readdirSync(join(REPOS, 'sekolah/data/schools')).flatMap((file) => csv('sekolah/data/schools', file));
 
-  for (const file of readdirSync(join(REPOS, 'sekolah/data/schools'))) {
-    for (const { type, lat, lng } of csv('sekolah/data/schools', file)) {
-      const level = LEVELS.findIndex((types) => types.includes(type));
-      all += 1;
-
-      if (level >= 0) {
-        counts[level] += 1;
-      }
-
-      if (lat) {
-        const key = `${Math.floor((lng - 94.9) / step)},${Math.floor((6.2 - lat) / step)}`;
-        const cell = cells.get(key) ?? [0, 0, 0, 0, 0];
-        cell[0] += 1;
-
-        if (level >= 0) {
-          cell[level + 1] += 1;
-        }
-
-        cells.set(key, cell);
-      }
-    }
-  }
+  // The semester of the numbers: 20261 is the first one of 2026/2027.
+  const from = Number(String(json('sekolah/data/about.json').semester).slice(0, 4));
 
   save('sekolah', {
-    counts: [all, ...counts],
-    columns: COLUMNS,
-    cells: [...cells].map(([key, values]) => [...key.split(',').map(Number), ...values]),
+    year: `${from}/${from + 1}`,
+    frames: [null, ...LEVELS].map((types) => {
+      const shown = schools.filter(({ type }) => !types || types.includes(type));
+      const numbers = Array(COLUMNS * ROWS).fill(0);
+
+      for (const { lat, lng } of shown.filter(({ lat }) => lat)) {
+        const column = Math.floor((lng - INDONESIA.left) / INDONESIA.step);
+        numbers[spot(column, Math.floor((INDONESIA.top - lat) / INDONESIA.step))] += 1;
+      }
+
+      const sorted = numbers.filter(Boolean).toSorted((a, b) => a - b);
+      const many = sorted[Math.floor(sorted.length * 0.9)];
+
+      return {
+        count: shown.length,
+        cells: field((column, row) => {
+          const number = numbers[spot(column, row)];
+
+          return leaf(number && 0.15 + 0.8 * Math.sqrt(Math.min(1, number / many)), number >= many);
+        }),
+      };
+    }),
   });
 }
 
 {
-  const quakes = csv('bencana/data/earthquakes.csv').toSorted((a, b) => a.time.localeCompare(b.time));
-  const [first, last] = [quakes[0], quakes.at(-1)].map(({ time }) => Number(time.slice(0, 4)));
-  const months = Array((last - first + 1) * 12).fill(0);
-  const numbers = Uint32Array.from(quakes, ({ time, lat, lng, magnitude }) => {
-    months[(time.slice(0, 4) - first) * 12 + Number(time.slice(5, 7)) - 1] += 1;
+  const quakes = csv('bencana/data/earthquakes.csv');
 
-    // 12 bits for the place from west to east, 12 from north to south, and 8 for the strength.
-    return ((round((lng - 90) * 70) << 20) | (round((15 - lat) * 70) << 8) | round(magnitude * 10)) >>> 0;
+  save('bencana', {
+    since: Math.min(...quakes.map(({ time }) => Number(time.slice(0, 4)))),
+    frames: [0, 6, 7].map((least) => {
+      const shown = quakes.filter(({ magnitude }) => Number(magnitude) >= least);
+      const numbers = Array(COLUMNS * ROWS).fill(0);
+
+      for (const { lat, lng } of shown) {
+        const [column, row] = [(lng - INDONESIA.left) / INDONESIA.step, (INDONESIA.top - lat) / INDONESIA.step].map(
+          Math.floor,
+        );
+
+        if (column >= 0 && column < COLUMNS && row >= 0 && row < ROWS) {
+          numbers[spot(column, row)] += 1;
+        }
+      }
+
+      const most = Math.max(...numbers);
+
+      return {
+        count: shown.length,
+        cells: field((column, row) => {
+          const number = numbers[spot(column, row)];
+
+          return number
+            ? leaf(0.35 + 0.65 * Math.sqrt(number / most), true)
+            : leaf(REGENCIES[spot(column, row)] ? 0.4 : 0);
+        }),
+      };
+    }),
   });
-
-  for (const { lat, lng } of quakes) {
-    if (lng < 90 || lng > 148 || lat > 15 || lat < -43) {
-      throw new Error(`Outside the map: ${lat}, ${lng}`);
-    }
-  }
-
-  if (sum(months) !== quakes.length) {
-    throw new Error('Each earthquake must be in one month');
-  }
-
-  save('bencana', { first, months, quakes: Buffer.from(numbers.buffer).toString('base64') });
 }
 
 {
@@ -206,159 +313,223 @@ mkdirSync(OUT, { recursive: true });
   process.chdir(join(REPOS, 'apbd'));
   const { budgetOf, isProvince, regions, summaryOf } = await import(pathToFileURL(resolve('src/lib/data.js')));
   process.chdir(here);
-  const budgets = regions
-    .filter((region) => !isProvince(region) && summaryOf(region.code, YEAR))
-    .map(({ code }) => budgetOf(code, YEAR));
-  const total = (account) => sum(budgets.map((budget) => budget.get(account)?.actual ?? 0));
-  const [staff, goods, capital] = ['staff', 'goods', 'capital'].map((account) =>
-    round((total(account) / total('spending')) * 100),
+  const budgets = new Map(
+    regions
+      .filter((region) => !isProvince(region) && summaryOf(region.code, YEAR))
+      .map(({ code }) => [code, budgetOf(code, YEAR)]),
   );
-  save('apbd', { year: YEAR, regions: budgets.length, shares: [staff, goods, capital, 100 - staff - goods - capital] });
-}
+  const amount = (budget, account) => budget.get(account)?.actual ?? 0;
+  const total = (account) =>
+    sum(
+      budgets
+        .values()
+        .map((budget) => amount(budget, account))
+        .toArray(),
+    );
 
-{
-  const FOODS = ['beras-medium', 'telur-ayam', 'daging-ayam', 'tempe', 'minyakita'];
-  const CITIES = [
-    ['32.73', 'Bandung'],
-    ['34.71', 'Yogyakarta'],
-    ['53.71', 'Kupang'],
-    ['91.71', 'Jayapura'],
-  ];
-  const rows = csv('biaya-hidup/data/living-wage/prices.csv');
-  const month = rows.at(-1).month;
-  save('biayahidup', {
-    month,
-    cities: CITIES.map(([code, name]) => [
-      name,
-      ...FOODS.map((food) => {
-        const price = Number(rows.find((row) => row.month === month && row.food === food)[code]);
-
-        if (!price) {
-          throw new Error(`No price of ${food} in ${name}`);
-        }
-
-        return price;
-      }),
-    ]),
+  save('apbd', {
+    year: YEAR,
+    regions: budgets.size,
+    frames: ['staff', 'goods', 'capital'].map((account) => ({
+      share: round((total(account) / total('spending')) * 100),
+      cells: valueMap(
+        new Map([...budgets].map(([code, budget]) => [code, amount(budget, account) / amount(budget, 'spending')])),
+      ),
+    })),
   });
 }
 
 {
-  // One price a week, as it was traded, and the days before and after the split of 2021.
+  // BCA, one bar for some days: as it was traded, and without the split of one share into five in 2021.
   const SPLIT = '2021-10-13';
   const days = csv('saham-id/data/idx/prices/BBCA.csv');
   const split = days.findIndex(({ date }) => date === SPLIT);
-  const weeks = days.filter((_, index) => index === split - 1 || index === split || (split - index) % 5 === 0);
-  save('saham', { split: weeks.indexOf(days[split]), prices: weeks.map(({ close }) => Number(close)) });
+  const before = Math.round((split / days.length) * COLUMNS);
+  const prices = Array.from({ length: COLUMNS }, (_, column) =>
+    // The bars before the split end on its eve, and the ones after it start on its day.
+    Number(
+      column < before
+        ? days[Math.round(((column + 1) / before) * split) - 1].close
+        : days[split + Math.round(((column - before) / (COLUMNS - 1 - before)) * (days.length - 1 - split))].close,
+    ),
+  );
+  const whole = prices.map((price, column) => (column < before ? price / 5 : price));
+  const isAfter = (column) => column >= before;
+  const draw = (values) =>
+    bars(
+      values.map((value) => value / Math.max(...values)),
+      isAfter,
+    );
+
+  save('saham', {
+    fall: round((1 - prices[before] / prices[before - 1]) * 100),
+    frames: [{ cells: draw(prices) }, { cells: draw(whole) }],
+  });
 }
 
 {
-  const types = [['Terproteksi'], ['Obligasi'], ['Saham'], ['Pasar Uang'], ['Campuran']];
+  // One block of bars for each kind.
+  const KINDS = ['Terproteksi', 'Obligasi', 'Saham', 'Pasar Uang', 'Campuran'];
+  const WIDE = 9;
   const funds = csv('reksadana-id/data/funds.csv');
-  const counts = types.map((names) => funds.filter(({ type }) => names.includes(type)).length);
-  save('reksadana', { counts: [...counts, funds.length - sum(counts)] });
+  const counts = KINDS.map((kind) => funds.filter(({ type }) => type === kind).length);
+  counts.push(funds.length - sum(counts));
+  const values = Array.from({ length: COLUMNS }, (_, column) =>
+    column % WIDE === WIDE - 1 ? 0 : counts[Math.floor(column / WIDE)] / Math.max(...counts),
+  );
+
+  save('reksadana', {
+    frames: [funds.length, ...counts.slice(0, -1)].map((count, frame) => ({
+      count,
+      cells: bars(values, (column) => Math.floor(column / WIDE) === frame - 1),
+    })),
+  });
 }
 
 {
+  // One bar for each year, with its last rate.
   const days = csv('fx/data/rates/IDR.csv');
-  const months = new Map(days.map(({ date, value }) => [date.slice(0, 7), Number(value)]));
+  const years = [
+    ...new Map(days.map(({ date, value }) => [date.slice(0, 4), { date, value: Number(value) }])).values(),
+  ].slice(-COLUMNS);
+  const most = Math.max(...years.map(({ value }) => value));
+  const SHOWN = [years.at(-1).date.slice(0, 4), '1980', '1997', '1998', '2012'];
 
   save('fx', {
-    last: days.at(-1).date,
-    rates: [...months].filter(([month]) => month >= '1970').map(([month, value]) => [month, round(value)]),
+    frames: SHOWN.map((year) => {
+      const at = years.findIndex(({ date }) => date.startsWith(year));
+
+      return {
+        ...years[at],
+        cells: bars(
+          years.map(({ value }, index) => (index <= at ? value / most : 0)),
+          (column) => column === at,
+        ),
+      };
+    }),
   });
 }
 
 {
-  // The middle of the largest countries. The others have their place at their capital.
-  const MIDDLE = {
-    RU: [96, 62],
-    CA: [-104, 60],
-    US: [-99, 40],
-    BR: [-52, -10],
-    AU: [134, -26],
-    CN: [104, 36],
-    KZ: [67, 49],
-    ID: [115, -3],
-  };
-  // These have people and land, but no capital in the data.
-  const NO_CAPITAL = {
-    BQ: [-68.3, 12.2],
-    EH: [-13.2, 24.2],
-    HK: [114.2, 22.3],
-    MO: [113.5, 22.2],
-    SJ: [15.6, 78.2],
-    TK: [-171.8, -9.2],
-  };
-  const place = ({ code, capitals: [capital] }) =>
-    MIDDLE[code] ?? NO_CAPITAL[code] ?? (capital && [capital.lon, capital.lat]);
-  const countries = json('country-flag-emoji-json/data/countries.json')
-    .filter((country) => country.population?.value && country.area && place(country))
-    .map((country) => ({
-      code: country.code,
-      x: 600 + (place(country)[0] - 10) * 3.05,
-      y: 460 - place(country)[1] * 3.9,
-      sizes: [country.area, country.population.value],
-    }));
-  const SPACE = 300_000;
-  const places = [0, 1].map((kind) => {
-    const all = sum(countries.map(({ sizes }) => sizes[kind]));
-    const circles = countries.map(({ x, y, sizes }) => ({
-      x,
-      y,
-      home: [x, y],
-      r: Math.max(1.6, Math.sqrt(((sizes[kind] / all) * SPACE) / Math.PI)),
-    }));
+  const countries = json('country-flag-emoji-json/data/countries.json').filter(({ continent }) => continent);
+  const continentOf = new Map(countries.map(({ numeric, continent }) => [numeric, continent]));
+  // The same place has three longitudes: the map starts at 169 degrees west, and Russia can end after 180 degrees.
+  const everywhere = shapes(world, 'countries').map(({ code, has }) => ({
+    code,
+    has: (x, y) => [x - 360, x, x + 360].some((longitude) => has(longitude, y)),
+  }));
+  const places = regionsOf(everywhere, { left: -169, top: 83, step: 359 / COLUMNS, rise: 139 / ROWS }, 3);
+  const PARTS = [['AF'], ['AS'], ['EU'], ['NA', 'SA'], ['OC']];
 
-    const isClear = () =>
-      circles.every((a, index) =>
-        circles
-          .slice(index + 1)
-          .every((b) => Math.hypot(round(b.x, 1) - round(a.x, 1), round(b.y, 1) - round(a.y, 1)) >= a.r + b.r + 0.5),
-      );
+  save('country', {
+    frames: [null, ...PARTS].map((parts) => ({
+      count: countries.filter(({ continent }) => !parts || parts.includes(continent)).length,
+      people: sum(
+        countries
+          .filter(({ continent }) => !parts || parts.includes(continent))
+          .map(({ population }) => population?.value ?? 0),
+      ),
+      cells: field((column, row) => {
+        const code = places[spot(column, row)];
+        // French Guiana is a part of France on this map.
+        const continent = code === '250' && row > ROWS / 2 ? 'SA' : continentOf.get(code);
 
-    // Pushes the circles apart, while each one is pulled to its own place. At the end only the push is left.
-    for (let turn = 0; turn < 900 || !isClear(); turn += 1) {
-      const pull = Math.max(0, 0.02 * (1 - turn / 900));
+        return code ? leaf(0.9, parts?.includes(continent)) : '.';
+      }),
+    })),
+  });
+}
 
-      if (turn > 6000) {
-        throw new Error('The circles of the countries do not fit');
-      }
+{
+  // An open book, then a star for each script, and a book on a shelf for each translation.
+  const [SCRIPTS, TRANSLATIONS] = [15, 130];
+  const STAR = ['x.x.x', '.xxx.', 'xxxxx', '.xxx.', 'x.x.x'];
+  const book = field((column, row) => {
+    const page = Math.abs(column - COLUMNS / 2 + 0.5);
+    // The pages go down to the fold in the middle.
+    const line = row - (page < 2 ? 4 : page < 4 ? 3 : 2);
 
-      for (const circle of circles) {
-        circle.x += (circle.home[0] - circle.x) * pull;
-        circle.y += (circle.home[1] - circle.y) * pull;
-      }
-
-      for (const [index, a] of circles.entries()) {
-        for (const b of circles.slice(index + 1)) {
-          const distance = Math.hypot(b.x - a.x, b.y - a.y) || 0.01;
-          const overlap = a.r + b.r + 2 - distance;
-
-          if (overlap > 0) {
-            const share = overlap / distance / (a.r ** 2 + b.r ** 2);
-            const [dx, dy] = [(b.x - a.x) * share, (b.y - a.y) * share];
-            a.x -= dx * b.r ** 2;
-            a.y -= dy * b.r ** 2;
-            b.x += dx * a.r ** 2;
-            b.y += dy * a.r ** 2;
-          }
-        }
-      }
-
-      for (const circle of circles) {
-        circle.x = Math.min(1160 - circle.r, Math.max(40 + circle.r, circle.x));
-        circle.y = Math.min(725 - circle.r, Math.max(circle.x < 740 ? 268 + circle.r : 40 + circle.r, circle.y));
-      }
+    if (page < 1 || page > 22 || line < 0 || line > 15) {
+      return '.';
     }
 
-    return circles;
+    return leaf(0.95, page > 5 && page < 20 && line % 3 === 2 && line < 14);
   });
-  save(
-    'country',
-    countries.map(({ code }, index) => [
-      code,
-      ...places.flatMap((circles) => ['x', 'y', 'r'].map((key) => round(circles[index][key], 1))),
-    ]),
+  const stars = field((column, row) => {
+    const [x, y] = [column - 2, row - 1];
+    const number = Math.floor(y / 7) * 5 + Math.floor(x / 11);
+    const isStar = x >= 0 && y >= 0 && number < SCRIPTS && STAR[y % 7]?.[x % 11] === 'x';
+
+    return leaf(isStar ? 0.95 : 0, (x % 11) + (y % 7) === 4 && x % 11 === 2);
+  });
+  const shelves = field((column, row) => {
+    const [x, y] = [(column - 1) / 2, row % 4];
+    const number = Math.floor(row / 4) * 26 + x;
+
+    if (!Number.isInteger(x) || x < 0 || row > 19 || number >= TRANSLATIONS || y === 3) {
+      return '.';
+    }
+
+    return leaf(y === 0 && number % 3 === 1 ? 0.45 : 0.95, number % 5 === 2);
+  });
+
+  save('quran', {
+    frames: [
+      { count: 6236, cells: book },
+      { count: SCRIPTS, cells: stars },
+      { count: TRANSLATIONS, cells: shelves },
+    ],
+  });
+}
+
+{
+  // A push-up, and then the things that you can add. The counts are from the site: each thing adds to the ones before.
+  const HALF = COLUMNS / 2;
+  const poses = await Promise.all(
+    ['start', 'end'].map((pose) =>
+      sharp(join(REPOS, `gym/public/visuals/0662/${pose}.webp`))
+        .flatten({ background: '#fff' })
+        .trim({ threshold: 40 })
+        .resize(HALF - 1, ROWS - 2, { fit: 'contain', background: '#fff' })
+        .extend({ top: 1, bottom: 1, right: 1, background: '#fff' })
+        .removeAlpha()
+        .raw()
+        .toBuffer(),
+    ),
   );
+  const pushUp = field((column, row) => {
+    const at = (row * HALF + (column % HALF)) * 3;
+    const [red, green, blue] = poses[Math.floor(column / HALF)].subarray(at, at + 3);
+    const other = (green + blue) / 2;
+    const isMuscle = red - other > 40;
+
+    return leaf(isMuscle || other < 193 ? 0.95 : 0, isMuscle);
+  });
+  /** Boxes of leaves, from the left, the top, the right and the bottom. The left half is also the right one, mirrored. */
+  const thing = (boxes) =>
+    field((column, row) => {
+      const x = Math.min(column, COLUMNS - 1 - column);
+      const box = boxes.find(([bounds]) => isIn(bounds, x, row));
+
+      return leaf(box ? 0.95 : 0, box?.[1]);
+    });
+  const dumbbell = thing([[[9, 8, 11, 12]], [[13, 4, 16, 16]], [[18, 2, 21, 18]], [[22, 9, 27, 11], true]]);
+  const bench = thing([[[8, 7, 27, 10], true], [[13, 11, 15, 17]], [[10, 18, 18, 19]]]);
+  const bar = thing([
+    [[9, 0, 11, 20]],
+    [[12, 2, 27, 3], true],
+    [[21, 7, 27, 9]],
+    [[21, 10, 22, 13]],
+    [[20, 14, 27, 15]],
+    [[20, 16, 21, 20]],
+  ]);
+
+  save('workset', {
+    frames: [
+      { count: 183, cells: pushUp },
+      { count: 327, cells: dumbbell },
+      { count: 435, cells: bench },
+      { count: 591, cells: bar },
+    ],
+  });
 }

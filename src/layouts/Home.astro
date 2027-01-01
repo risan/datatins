@@ -2,7 +2,7 @@
 import SiteCover from '../components/SiteCover.vue';
 import Tin from '../components/Tin.astro';
 import { WORDS } from '../lib/i18n.js';
-import { GROUPS, groundOf, labelMark, logoMark } from '../lib/sites.js';
+import { GROUPS, labelMark, logoMark, lookOf } from '../lib/sites.js';
 import Base from './Base.astro';
 
 const { locale } = Astro.props;
@@ -58,10 +58,10 @@ const isLarge = (group, index) => group.sites.length % 3 === 2 && index < 2;
             >
               <div
                 class="relative grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-md"
-                style={`background: ${groundOf(site)}`}
+                style={`background: ${lookOf(site).ground}`}
               >
                 <svg viewBox="0 0 24 24" class="w-1/5" aria-hidden="true" set:html={labelMark(site)} />
-                <SiteCover client:visible={{ rootMargin: '300px' }} name={site.cover} ground={groundOf(site)} locale={locale} />
+                <SiteCover client:visible={{ rootMargin: '300px' }} name={site.cover} look={lookOf(site)} locale={locale} />
               </div>
               <div>
               <div class="mt-4 flex items-center gap-2.5">

@@ -1,4 +1,4 @@
-// Who made the data in the pictures: the name, its address, the licence, and our copy of a notice that must stay with it.
+// Who made the data in the pictures: the name, its address and the licence.
 // A cover that uses another source needs a line here.
 export const CREDITS = [
   {
@@ -12,7 +12,6 @@ export const CREDITS = [
     ],
   },
   { what: { en: 'Borders', id: 'Batas wilayah' }, by: [['Dukcapil', 'https://gis.dukcapil.kemendagri.go.id/']] },
-  { what: { en: 'Postal code', id: 'Kode pos' }, by: [['Pos Indonesia', 'https://kodepos.posindonesia.co.id/']] },
   { what: { en: 'Food prices', id: 'Harga pangan' }, by: [['SP2KP', 'https://sp2kp.kemendag.go.id/']] },
   { what: { en: 'Schools', id: 'Sekolah' }, by: [['Kemendikdasmen', 'https://sekolah.data.kemendikdasmen.go.id/']] },
   {
@@ -47,25 +46,11 @@ export const CREDITS = [
     by: [
       ['GeoNames', 'https://www.geonames.org/', 'CC BY 4.0'],
       ['World Bank', 'https://data.worldbank.org/indicator/SP.POP.TOTL', 'CC BY 4.0'],
-      ['Wikidata', 'https://www.wikidata.org/'],
-    ],
-  },
-  {
-    what: { en: 'Quran text', id: 'Teks Quran' },
-    by: [
-      ['Tanzil', 'https://tanzil.net/', 'CC BY 3.0', '/licenses/tanzil.txt'],
-      ['Kementerian Agama RI', 'https://quran.kemenag.go.id/'],
+      ['Natural Earth', 'https://www.naturalearthdata.com/'],
     ],
   },
   {
     what: { en: 'Exercises', id: 'Latihan' },
     by: [['Hasan Emir Yıldırım', 'https://github.com/hasaneyldrm/exercises-dataset', 'MIT']],
-  },
-  {
-    what: { en: 'Typefaces of the verse', id: 'Huruf ayat' },
-    by: [
-      ['Amiri', 'https://github.com/aliftype/amiri', 'OFL', '/licenses/amiri.txt'],
-      ['Scheherazade New', 'https://software.sil.org/scheherazade/', 'OFL', '/licenses/scheherazade-new.txt'],
-    ],
   },
 ];

@@ -234,20 +234,13 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
       await cover.scrollIntoViewIfNeeded();
       await expect(cover).toHaveCSS('opacity', '1');
       expect(await cover.evaluate((canvas) => [canvas.width, canvas.height])).toEqual([300, 188]);
-    }
+      // The leaves of the map, which are all lighter than the ground.
+      const light = await cover.evaluate((canvas) => {
+        const { data } = canvas.getContext('2d').getImageData(0, 73, 300, 105);
 
-    // The earthquakes south of Java, which come from a second canvas that also starts with 300 pixels. They are always
-    // there only in the still picture.
-    if (reducedMotion === 'reduce') {
-      const dots = await page
-        .locator('main canvas')
-        .nth(3)
-        .evaluate((canvas) => {
-          const { data } = canvas.getContext('2d').getImageData(75, 140, 150, 40);
-
-          return data.filter((value, index) => index % 4 === 0 && value > 150).length;
-        });
-      expect(dots).toBeGreaterThan(100);
+        return data.filter((value, at) => at % 4 === 0 && value > 150).length;
+      });
+      expect(light).toBeGreaterThan(300);
     }
 
     await page.close();
@@ -296,21 +289,6 @@ for (const [reason, arrange] of Object.entries(FAILURES)) {
     expect(errors).toEqual([]);
   });
 }
-
-test('a picture of Workset that does not load stops only Workset', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.route(/burpee-3\.[\w-]+\.webp/, (route) => route.abort());
-  await page.setViewportSize({ width: 1440, height: 1400 });
-  await page.goto('/');
-  const workset = page.locator('main canvas').last();
-  const failed = page.waitForEvent('requestfailed', (request) => request.url().includes('burpee-3'));
-  await workset.scrollIntoViewIfNeeded();
-  await failed;
-  await expectMoving(page.locator('main canvas').nth(SITES.length - 2));
-  await expectLogoOnly(workset);
-  expect(errors).toEqual([]);
-});
 
 test('the theme and the language can change', async ({ page }) => {
   await page.goto('/');

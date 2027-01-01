@@ -8,6 +8,8 @@ const root = new URL('../', import.meta.url);
 const icon = await readFile(new URL('public/favicon.svg', root));
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
+// This is not a visit.
+await page.route('https://patrol.risanb.com/**', (route) => route.abort());
 // The title of the page and its shelf, a little larger.
 await page.goto(process.argv[2]);
 await page.addStyleTag({

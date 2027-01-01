@@ -4,7 +4,6 @@ export const WIDTH = 1200;
 export const HEIGHT = 750;
 
 export const COLORS = {
-  night: '#15173a',
   indigo: '#2e3a8c',
   sky: '#b9c1f6',
   cotton: '#f3e8d2',
@@ -14,66 +13,37 @@ export const COLORS = {
   paper: '#fdf8ee',
 };
 
-const SANS = '"Schibsted Grotesk Variable"';
-export const MONO = '"Fragment Mono"';
-
-export const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 export const mix = (from, to, part) => from + (to - from) * part;
 export const ease = (part) => (part < 0.5 ? 4 * part ** 3 : 1 - (-2 * part + 2) ** 3 / 2);
 /** How far `time` is between two moments, from 0 to 1. */
-export const between = (time, from, to) => clamp((time - from) / (to - from));
-/** 0, then 1 from `from` until `to`, then 0 again, with soft edges of `edge` seconds. */
-export const during = (time, from, to, edge = 0.4) =>
-  ease(between(time, from, from + edge)) * (1 - ease(between(time, to - edge, to)));
+export const between = (time, from, to) => Math.min(1, Math.max(0, (time - from) / (to - from)));
 
 export const numberOf = (value, locale) => Math.round(value).toLocaleString(locale === 'id' ? 'id-ID' : 'en-US');
 
-/**
- * Steps through `count` things in a circle, `hold` seconds each. Gives the one that is there, the next one, and how far
- * the change is. It starts with a full hold.
- */
-export function turn(time, count, hold, change = 0.8) {
-  const position = (time / hold) % count;
-  const now = Math.floor(position);
+const fontOf = (size, weight = 800) => `${weight} ${size}px "Schibsted Grotesk Variable"`;
 
-  return { now, next: (now + 1) % count, part: ease(between((position - now) * hold, hold - change, hold)) };
-}
+/** A month of the data, such as 2026-11, in the words of the reader. */
+export const dateOf = (date, locale) =>
+  new Date(date).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
-export function fontOf(size, weight = 800, family = SANS) {
-  return `${weight} ${size}px ${family}`;
-}
+/** Loads the font of the covers, which a canvas does not do by itself. */
+export const loadFont = () => document.fonts.load(fontOf(100), 'A');
 
-/** A day or a month of the data, such as 2026-12-31 or 2026-11, in the words of the reader. */
-export const dateOf = (date, locale, options = { month: 'long', year: 'numeric' }) =>
-  new Date(date).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', { ...options, timeZone: 'UTC' });
-
-/** Loads the two fonts of the covers, which a canvas does not do by itself. */
-export const loadFonts = () =>
-  Promise.all([document.fonts.load(fontOf(100), 'A'), document.fonts.load(fontOf(40, 400, MONO), 'A')]);
-
-/**
- * Writes one line with tight letters. Safari has no letterSpacing for a canvas, so each letter gets its own place.
- * `fit` is the widest that the line may be.
- */
+/** Writes one line with tight letters. Safari has no letterSpacing for a canvas, so each letter gets its own place. */
 export function write(pen, text, x, y, options = {}) {
-  const { size = 104, weight = 800, color, align = 'left', alpha = 1, fit = Infinity, family, tight = 0.04 } = options;
-
-  if (alpha <= 0) {
-    return 0;
-  }
+  const { size = 104, weight = 800, color, align = 'left', alpha = 1, tight = 0.04 } = options;
 
   const letters = [...text];
-  pen.font = fontOf(size, weight, family);
+  pen.font = fontOf(size, weight);
   const width = pen.measureText(text).width - letters.length * size * tight;
-
-  if (width > fit) {
-    return write(pen, text, x, y, { ...options, size: (size * fit) / width, fit: Infinity });
-  }
-
-  const left = x - { left: 0, center: width / 2, right: width }[align];
+  const left = align === 'right' ? x - width : x;
   pen.save();
   pen.globalAlpha *= alpha;
-  pen.fillStyle = color ?? pen.fillStyle;
+  pen.fillStyle = color;
   pen.textAlign = 'left';
   pen.textBaseline = 'alphabetic';
   letters.forEach((letter, index) => {
@@ -85,42 +55,17 @@ export function write(pen, text, x, y, options = {}) {
     );
   });
   pen.restore();
-
-  return width;
-}
-
-/** The title of a cover: two lines, always in the same place. */
-export function title(pen, [first, second], color, options = {}) {
-  write(pen, first, 60, 138, { color, fit: 1080, ...options });
-  write(pen, second, 60, 240, { color, fit: 1080, ...options });
 }
 
 /** A leaf of the kawung motif, the shape of all the logos: two round corners and two sharp ones. */
-export function leaf(pen, x, y, width, height, radius = Math.min(width, height) * 0.5) {
-  const round = Math.min(radius, width, height);
-  pen.moveTo(x + round, y);
-  pen.lineTo(x + width, y);
-  pen.lineTo(x + width, y + height - round);
-  pen.quadraticCurveTo(x + width, y + height, x + width - round, y + height);
-  pen.lineTo(x, y + height);
-  pen.lineTo(x, y + round);
-  pen.quadraticCurveTo(x, y, x + round, y);
-  pen.closePath();
-}
-
-/** Shapes from a data file as one path for each, in degrees with north up. Fill them with "evenodd": some have holes. */
-export function paths({ unit, shapes }) {
-  return shapes.map(([code, rings]) => {
-    const path = new Path2D();
-
-    for (const points of rings) {
-      for (let index = 0; index < points.length; index += 2) {
-        path[index ? 'lineTo' : 'moveTo'](points[index] / unit, -points[index + 1] / unit);
-      }
-
-      path.closePath();
-    }
-
-    return [code, path];
-  });
+export function leaf(path, x, y, size) {
+  const round = size / 2;
+  path.moveTo(x + round, y);
+  path.lineTo(x + size, y);
+  path.lineTo(x + size, y + size - round);
+  path.quadraticCurveTo(x + size, y + size, x + size - round, y + size);
+  path.lineTo(x, y + size);
+  path.lineTo(x, y + round);
+  path.quadraticCurveTo(x, y, x + round, y);
+  path.closePath();
 }

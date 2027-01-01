@@ -1,6 +1,6 @@
 ---
 // A tin with the logo of a site on its label.
-import { groundOf, labelMark } from '../lib/sites.js';
+import { labelMark, lookOf } from '../lib/sites.js';
 
 const { site } = Astro.props;
 const { tin: height } = site;
@@ -13,7 +13,7 @@ const band = (from, to) => `M3 ${from}a47 8 0 0 0 94 0V${to}a47 8 0 0 1-94 0z`;
 
 <svg viewBox={`0 0 100 ${height}`} class="block w-full" aria-hidden="true">
   <path fill="var(--tin-dark)" d={band(top, bottom)}></path>
-  <path fill={groundOf(site)} d={band(top + 7, bottom - 6)}></path>
+  <path fill={lookOf(site).ground} d={band(top + 7, bottom - 6)}></path>
   <path
     fill="#000"
     fill-opacity=".1"

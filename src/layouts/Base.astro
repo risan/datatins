@@ -124,8 +124,8 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebSite', n
             CREDITS.map(({ what, by }) => (
               <Fragment>
                 {what[locale]}:{' '}
-                {by.map(([name, href, licence, notice], index) => (
-                  <Fragment>{index > 0 && ', '}<a href={href}>{name}</a>{licence && <> ({notice ? <a href={notice}>{licence}</a> : licence})</>}</Fragment>
+                {by.map(([name, href, licence], index) => (
+                  <Fragment>{index > 0 && ', '}<a href={href}>{name}</a>{licence && ` (${licence})`}</Fragment>
                 ))}.{' '}
               </Fragment>
             ))

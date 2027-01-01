@@ -1,40 +1,17 @@
-// The countries as circles: first as large as their land, then as large as their people.
+// The countries and territories of each part of the world.
 import data from './data/country.json';
-import { between, COLORS, ease, mix, title, write } from './pen.js';
+import { mosaic } from './mosaic.js';
+import { numberOf } from './pen.js';
 
 const WORDS = {
-  en: [
-    ['The world', 'by land'],
-    ['The world', 'by people'],
-  ],
-  id: [
-    ['Dunia', 'menurut luas'],
-    ['Dunia', 'menurut penduduk'],
-  ],
+  en: ['countries, territories', 'in Africa', 'in Asia', 'in Europe', 'in the Americas', 'in Oceania'],
+  id: ['negara dan wilayah', 'di Afrika', 'di Asia', 'di Eropa', 'di Amerika', 'di Oseania'],
 };
-const SECONDS = 10;
 
-export default {
-  seconds: SECONDS,
-  draw(pen, time, { locale }) {
-    const part = ease(between(time, 3, 4.8)) * (1 - ease(between(time, 8, 9.8)));
+const PEOPLE = { en: 'people', id: 'orang' };
 
-    for (const [code, ...numbers] of data) {
-      const [x, y, size] = [0, 1, 2].map((index) => mix(numbers[index], numbers[index + 3], part));
-      pen.fillStyle = code === 'ID' ? COLORS.sky : COLORS.cotton;
-      pen.beginPath();
-      pen.arc(x, y, size, 0, Math.PI * 2);
-      pen.fill();
-
-      if (size > 17) {
-        write(pen, code, x, y + size * 0.3, { size: size * 0.84, color: COLORS.brick, align: 'center', tight: 0.02 });
-      }
-    }
-
-    const second = ease(between(time, 3.3, 4.3)) * (1 - ease(between(time, 8.3, 9.3)));
-    const [land, people] = WORDS[locale];
-    title(pen, [land[0], ''], COLORS.paper);
-    title(pen, ['', land[1]], COLORS.paper, { fit: 660, alpha: Math.max(0, 1 - second * 2) });
-    title(pen, ['', people[1]], COLORS.paper, { fit: 660, alpha: Math.max(0, second * 2 - 1) });
-  },
-};
+export default mosaic(data, (frame, locale) => [
+  numberOf(frame.count, locale),
+  WORDS[locale][data.frames.indexOf(frame)],
+  `${frame.people.toLocaleString(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 })} ${PEOPLE[locale]}`,
+]);

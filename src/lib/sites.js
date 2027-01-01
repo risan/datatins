@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { COLORS } from '../covers/pen.js';
+import { LOOKS } from '../covers/mosaic.js';
 
 // The groups and their sites, in their order on the page. `paths` is for a site whose start page is not the same in both
-// languages. `cover` is the name of its logo and its cover, `ground` the colour behind both, and `tin` how tall its tin is.
+// languages, `cover` the name of its logo and its cover, and `tin` how tall its tin is. The colours belong to the group.
 export const GROUPS = [
   {
     id: 'indonesia',
@@ -11,7 +11,6 @@ export const GROUPS = [
       {
         host: 'wilayah.datatins.com',
         cover: 'wilayah',
-        ground: 'indigo',
         tin: 128,
         name: 'Wilayah ID',
         paths: { en: '/en/', id: '/' },
@@ -27,7 +26,6 @@ export const GROUPS = [
       {
         host: 'biayahidup.datatins.com',
         cover: 'biayahidup',
-        ground: 'apricot',
         tin: 106,
         name: 'Biaya Hidup',
         paths: { en: '/en/', id: '/' },
@@ -43,7 +41,6 @@ export const GROUPS = [
       {
         host: 'sekolah.datatins.com',
         cover: 'sekolah',
-        ground: 'sky',
         tin: 86,
         name: 'Sekolah',
         paths: { en: '/en/', id: '/' },
@@ -59,7 +56,6 @@ export const GROUPS = [
       {
         host: 'bencana.datatins.com',
         cover: 'bencana',
-        ground: 'night',
         tin: 118,
         name: 'Bencana',
         paths: { en: '/en/', id: '/' },
@@ -75,7 +71,6 @@ export const GROUPS = [
       {
         host: 'apbd.datatins.com',
         cover: 'apbd',
-        ground: 'cotton',
         tin: 98,
         name: 'APBD',
         paths: { en: '/en/', id: '/' },
@@ -97,7 +92,6 @@ export const GROUPS = [
       {
         host: 'saham.datatins.com',
         cover: 'saham',
-        ground: 'apricot',
         tin: 92,
         name: 'Saham ID',
         paths: { en: '/en/', id: '/' },
@@ -110,7 +104,6 @@ export const GROUPS = [
       {
         host: 'reksadana.datatins.com',
         cover: 'reksadana',
-        ground: 'indigo',
         tin: 126,
         name: 'Reksadana ID',
         paths: { en: '/en/', id: '/' },
@@ -126,7 +119,6 @@ export const GROUPS = [
       {
         host: 'fx.datatins.com',
         cover: 'fx',
-        ground: 'cotton',
         tin: 108,
         name: 'FX',
         paths: { en: '/', id: '/id/' },
@@ -145,7 +137,6 @@ export const GROUPS = [
       {
         host: 'country.datatins.com',
         cover: 'country',
-        ground: 'brick',
         tin: 104,
         name: 'Country',
         paths: { en: '/', id: '/id/' },
@@ -158,7 +149,6 @@ export const GROUPS = [
       {
         host: 'quran.datatins.com',
         cover: 'quran',
-        ground: 'night',
         tin: 122,
         name: 'Quran JSON',
         paths: { en: '/', id: '/' },
@@ -174,7 +164,6 @@ export const GROUPS = [
       {
         host: 'workset.datatins.com',
         cover: 'workset',
-        ground: 'sky',
         tin: 90,
         name: 'Workset',
         paths: { en: '/', id: '/' },
@@ -188,8 +177,8 @@ export const GROUPS = [
   },
 ];
 
-const LIGHT = ['apricot', 'cotton', 'sky'];
-export const groundOf = ({ ground }) => COLORS[ground];
+/** The colours of the group of a site. */
+export const lookOf = (site) => LOOKS[GROUPS.find(({ sites }) => sites.includes(site)).id];
 
 /** The paths of a logo, in two colours. */
 function shapes(name, main, second) {
@@ -203,6 +192,9 @@ function shapes(name, main, second) {
 /** The logo of a site without its blue square, in the two colours of the theme. */
 export const logoMark = (name) => shapes(name, 'var(--accent)', 'var(--soga)');
 
-/** The same, for a label in the colour of the site. */
-export const labelMark = ({ cover, ground }) =>
-  LIGHT.includes(ground) ? shapes(cover, COLORS.indigo, COLORS.brick) : shapes(cover, COLORS.paper, COLORS.apricot);
+/** The same, for a label in the colours of its group. */
+export function labelMark(site) {
+  const { logo, strong } = lookOf(site);
+
+  return shapes(site.cover, logo, strong);
+}
